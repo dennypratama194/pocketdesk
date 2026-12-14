@@ -18,11 +18,17 @@
 
   const DEFAULT_MODEL = "claude-sonnet-5-5";
   const DEFAULT_MODE = "grammar";
+  // Checking as you type sends many small requests, so it starts on the cheap model.
+  const DEFAULT_LIVE_MODEL = "claude-haiku-5-5";
   const MAX_SELECTION_CHARS = 8000;
   const REQUEST_TIMEOUT_MS = 60000;
   const MAX_RETRIES = 2;
   // Guards the API key against runaway loops or a bug firing requests repeatedly.
   const REQUEST_BUDGET = Object.freeze({ perMinute: 10, perDay: 300 });
+
+  // Checking as you type sends far more requests, so it has its own allowance
+  // and can never use up the one for Fix and Rewrite.
+  const LIVE_BUDGET = Object.freeze({ perMinute: 20, perDay: 500 });
 
   const LEGACY_MODEL_MAP = Object.freeze({
     "claude-sonnet-4-6": "claude-sonnet-5-5",
@@ -37,6 +43,10 @@
     return MODEL_IDS.has(mapped) ? mapped : DEFAULT_MODEL;
   }
 
+  function normalizeLiveModel(model) {
+    return MODEL_IDS.has(model) ? model : DEFAULT_LIVE_MODEL;
+  }
+
   function normalizeMode(mode) {
     return mode === "rewrite" ? "rewrite" : DEFAULT_MODE;
   }
@@ -45,11 +55,14 @@
     MODELS,
     DEFAULT_MODEL,
     DEFAULT_MODE,
+    DEFAULT_LIVE_MODEL,
     MAX_SELECTION_CHARS,
     REQUEST_TIMEOUT_MS,
     MAX_RETRIES,
     REQUEST_BUDGET,
+    LIVE_BUDGET,
     normalizeModel,
+    normalizeLiveModel,
     normalizeMode,
   });
 });

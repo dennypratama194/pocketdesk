@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect x="8" y="8" width="112" height="112" rx="32" fill="#14c47a"/>
-  <g transform="translate(33.76 33.76) scale(2.52)" fill="none" stroke="#08090e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M20 4C14 4 6 10 4 20"/><path d="M4 20c2-4 6-7 10-8"/>
-  </g></svg>
-
+  <title>Pocketdesk mark</title>
+  <rect x="4" y="4" width="120" height="120" rx="29" fill="#4D55ED"/>
+  <path fill="#F8F4EB" d="M28 35h72a5 5 0 0 1 5 5v26a41 41 0 0 1-82 0V40a5 5 0 0 1 5-5Z"/>
+  <path d="M37 51h54" fill="none" stroke="#4D55ED" stroke-width="8" stroke-linecap="round"/>
+</svg>

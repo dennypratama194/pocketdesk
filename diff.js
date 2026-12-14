@@ -27,7 +27,7 @@
     for (const match of source.matchAll(TOKEN_PATTERN)) {
       const value = match[0];
       const next = source[match.index + value.length];
-      tokens.push({ value, space: value !== "\n" && next !== undefined && /[^\S\n]/.test(next) });
+      tokens.push({ value, start: match.index, end: match.index + value.length, space: value !== "\n" && next !== undefined && /[^\S\n]/.test(next) });
     }
     return tokens;
   }
@@ -49,6 +49,77 @@
       .join("<br>");
   }
 
+  // lcs[i][j] is the length of the longest common run of a[i..] and b[j..].
+  function buildLcs(a, b) {
+    const lcs = [];
+    for (let i = 0; i <= a.length; i += 1) lcs.push(new Int32Array(b.length + 1));
+
+    for (let i = a.length - 1; i >= 0; i -= 1) {
+      for (let j = b.length - 1; j >= 0; j -= 1) {
+        lcs[i][j] = a[i] === b[j]
+          ? lcs[i + 1][j + 1] + 1
+          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+      }
+    }
+    return lcs;
+  }
+
+  // The separate corrections that turn `original` into `refined`, as character
+  // ranges in `original`. Whitespace-only differences are ignored.
+  function buildHunks(original, refined) {
+    const a = tokenizeWithSpacing(original);
+    const b = tokenizeWithSpacing(refined);
+    if (!a.length || !b.length || a.length * b.length > MAX_LCS_CELLS) return [];
+    const lcs = buildLcs(a.map((t) => t.value), b.map((t) => t.value));
+
+    const gaps = [];
+    let i = 0;
+    let j = 0;
+    let gap = null;
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && a[i].value === b[j].value) {
+        gap = null;
+        i += 1;
+        j += 1;
+        continue;
+      }
+      if (!gap) gaps.push(gap = { i0: i, i1: i, j0: j, j1: j });
+      if (j >= b.length || (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])) gap.i1 = ++i;
+      else gap.j1 = ++j;
+    }
+
+    const merged = [];
+    for (const next of gaps) {
+      // A pure insertion or deletion borrows a neighbouring word, so there is
+      // something to underline and click.
+      if (next.i0 === next.i1 || next.j0 === next.j1) {
+        if (next.i0 > 0 && next.j0 > 0) {
+          next.i0 -= 1;
+          next.j0 -= 1;
+        } else {
+          next.i1 += 1;
+          next.j1 += 1;
+        }
+      }
+      const last = merged[merged.length - 1];
+      if (last && next.i0 <= last.i1) {
+        last.i1 = Math.max(last.i1, next.i1);
+        last.j1 = Math.max(last.j1, next.j1);
+      } else {
+        merged.push(next);
+      }
+    }
+
+    return merged
+      .filter((h) => h.i1 > h.i0 && h.j1 > h.j0)
+      .map((h) => ({
+        start: a[h.i0].start,
+        end: a[h.i1 - 1].end,
+        replacement: String(refined).slice(b[h.j0].start, b[h.j1 - 1].end),
+      }))
+      .filter((h) => !(String(original).slice(h.start, h.end) + h.replacement).includes("\n"));
+  }
+
   function buildDiffHTML(original, refined) {
     const aTokens = tokenizeWithSpacing(original);
     const bTokens = tokenizeWithSpacing(refined);
@@ -61,16 +132,7 @@
       return renderPlainRefined(refined);
     }
 
-    const lcs = [];
-    for (let i = 0; i <= n; i += 1) lcs.push(new Int32Array(m + 1));
-
-    for (let i = n - 1; i >= 0; i -= 1) {
-      for (let j = m - 1; j >= 0; j -= 1) {
-        lcs[i][j] = a[i] === b[j]
-          ? lcs[i + 1][j + 1] + 1
-          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-      }
-    }
+    const lcs = buildLcs(a, b);
 
     let html = "";
     const emit = (token, kind) => {
@@ -115,6 +177,7 @@
     escapeHTML,
     tokenizeForDiff,
     buildDiffHTML,
+    buildHunks,
   });
 });
 

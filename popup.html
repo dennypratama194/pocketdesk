@@ -1,24 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocketdesk</title>
+  <link rel="icon" type="image/png" href="icons/pocketdesk-32.png" sizes="32x32">
+  <link rel="stylesheet" href="brand.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
-      --bg: #08090e;
-      --surface: #0f1117;
-      --border: rgba(255,255,255,0.065);
-      --text: #eaeef4;
-      --muted: #7d8590;
-      --accent: #14c47a;
-      --accent-dk: #0fa362;
-      --red: #f05454;
-    }
-
     body {
-      width: 320px;
+      width: 340px;
       padding: 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       background: var(--bg);
@@ -26,14 +18,8 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .brand { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; }
-    .brand-icon {
-      width: 28px; height: 28px; background: var(--accent); border-radius: 8px;
-      display: grid; place-items: center; box-shadow: 0 2px 10px rgba(20,196,122,0.35); flex-shrink: 0;
-    }
-    .brand-icon svg { width: 15px; height: 15px; }
-    .brand-name { font-size: 14px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); }
-    .brand-name span { color: var(--accent); }
+    .brand { display: flex; align-items: center; margin-bottom: 16px; }
+    .brand-logo { display: block; width: auto; height: 29px; }
 
     hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
     label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; }
@@ -48,7 +34,7 @@
 
     select {
       font-family: inherit; cursor: pointer; appearance: none;
-      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'><path d='M1 1l4 4 4-4' stroke='%237d8590' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'><path d='M1 1l4 4 4-4' stroke='%23ababab' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
       background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
     }
 
@@ -58,22 +44,71 @@
     .toggle-row .host { color: var(--accent); font-family: monospace; font-size: 11px; word-break: break-all; }
 
     button {
-      margin-top: 8px; width: 100%; padding: 8px; background: var(--accent); color: #08090e;
+      margin-top: 8px; width: 100%; padding: 8px; background: var(--accent); color: var(--bg);
       border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 13px;
       transition: background 0.15s;
     }
-    button:hover { background: var(--accent-dk); }
+    button:hover { background: var(--accent-hover); }
     button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); font-weight: 600; }
-    button.secondary:hover { color: var(--red); border-color: rgba(240,84,84,0.4); background: transparent; }
+    button.secondary:hover { color: var(--error); border-color: rgba(var(--error-rgb), 0.4); background: transparent; }
     .saved-key { display: none; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
     .saved-key.visible { display: flex; }
     .saved-key code { flex: 1; font-family: monospace; color: var(--accent); }
     .saved-key button { width: auto; margin-top: 0; padding: 4px 10px; font-size: 11px; }
+    .color-card { display: flex; gap: 8px; }
+    .color-card[hidden] { display: none; }
+    #colorPreview { width: 56px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--border); }
+    #colorValues { flex: 1; min-width: 0; display: grid; gap: 4px; }
+    .color-row {
+      display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 8px; text-align: left;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 400; font-size: 12px;
+    }
+    .color-row:hover { background: #262626; border-color: rgba(var(--accent-rgb), 0.45); }
+    .color-row small { width: 26px; color: var(--muted); font-size: 10px; font-weight: 600; }
+    .color-row code { flex: 1; white-space: nowrap; }
+    .color-row em { white-space: nowrap; font-style: normal; font-size: 10px; color: var(--muted); }
+    .color-row.copied em { color: var(--accent); }
+    #colorHistory { display: grid; grid-template-columns: repeat(8, 26px); justify-content: space-between; row-gap: 10px; margin-top: 10px; padding: 0 4px; }
+    #colorHistory .swatch { width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 50%; }
+    #colorHistory .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+    .gear {
+      margin: 0 0 0 auto; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+      background: transparent; color: var(--muted); border-radius: 8px;
+    }
+    .gear svg { width: 18px; height: 18px; }
+    .gear:hover, .gear[aria-expanded="true"] { background: #262626; color: var(--accent); }
+    .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .tile {
+      margin: 0; padding: 0; aspect-ratio: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px; background: var(--surface);
+      color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+      font-size: 10px; font-weight: 600;
+    }
+    .tile svg { width: 22px; height: 22px; color: var(--accent); }
+    .tile:hover, .tile[aria-expanded="true"] { background: #262626; border-color: rgba(var(--accent-rgb), 0.45); }
+    .tile:disabled { opacity: 0.5; cursor: progress; }
+    .panel { margin-top: 12px; }
+    .panel[hidden] { display: none; }
+    #snippetList { max-height: 240px; overflow-y: auto; }
+    .snippet-row {
+      display: block; margin: 0 0 6px; text-align: left; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); font-weight: 400;
+    }
+    .snippet-row:hover { background: #262626; border-color: rgba(var(--accent-rgb), 0.45); }
+    .snippet-row code { display: block; font-size: 12px; color: var(--accent); }
+    .snippet-row span { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #editSnippetsBtn { background: transparent; color: var(--muted); font-weight: 400; font-size: 11px; }
+    #editSnippetsBtn:hover { color: var(--text); }
     button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     .status { margin-top: 10px; font-size: 12px; padding: 8px 10px; border-radius: 6px; display: none; }
-    .success { background: rgba(20,196,122,0.1); color: var(--accent); border: 1px solid rgba(20,196,122,0.2); display: block; }
-    .error { background: rgba(240,84,84,0.1); color: var(--red); border: 1px solid rgba(240,84,84,0.2); display: block; }
+    .success { background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.2); display: block; }
+    .error { background: rgba(var(--error-rgb), 0.1); color: var(--error); border: 1px solid rgba(var(--error-rgb), 0.2); display: block; }
+
+    .notice { margin-top: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .notice[hidden] { display: none; }
+    .notice strong { display: block; font-size: 13px; }
+    .notice p { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.55; }
 
     .hint { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.55; }
     .hint a { color: var(--accent); text-decoration: none; }
@@ -85,21 +120,65 @@
 </head>
 <body>
   <div class="brand">
-    <div class="brand-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#08090e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 4C14 4 6 10 4 20"/>
-        <path d="M4 20c2-4 6-7 10-8"/>
-      </svg>
-    </div>
-    <div class="brand-name">Qui<span>ll</span></div>
+    <img class="brand-logo" src="icons/logo-dark.svg" alt="Pocketdesk">
+    <button id="settingsBtn" type="button" class="gear" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settingsPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
   </div>
 
-  <hr>
+  <div class="tiles">
+    <button id="grammarBtn" type="button" class="tile" aria-expanded="false" aria-controls="grammarPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 8 5l5 12M5 12.5h6M13 17l3 3 6-7"/></svg>
+      <span>Grammar</span>
+    </button>
+    <button id="snippetsBtn" type="button" class="tile" aria-expanded="false" aria-controls="snippetsPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M5 9h9M5 14h14M5 19h9"/></svg>
+      <span>Snippets</span>
+    </button>
+    <button id="captureBtn" type="button" class="tile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Capture</span>
+    </button>
+    <button id="fontsBtn" type="button" class="tile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19 10 5l6 14M6.2 14h7.6"/><path d="M20 12v7M20 14.5a2.5 2.5 0 1 0 0 2"/></svg>
+      <span>Fonts</span>
+    </button>
+    <button id="pickColorBtn" type="button" class="tile" aria-expanded="false" aria-controls="colorPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 7 3 3M5 19l1-4 9-9 3 3-9 9-4 1zM15 6l2-2a2.1 2.1 0 0 1 3 3l-2 2"/></svg>
+      <span>Color</span>
+    </button>
+  </div>
+  <div class="status" id="captureStatus" role="status"></div>
+  <div class="notice" id="blockedNotice" role="alert" hidden>
+    <strong id="blockedTitle"></strong>
+    <p id="blockedText"></p>
+  </div>
 
-  <button id="snippetsBtn" type="button" class="secondary">Manage snippets</button>
+  <div class="panel" id="colorPanel" hidden>
+    <p class="hint" id="colorEmptyHint" style="margin: 0;">Click anywhere on screen to pick a color, or press Esc to cancel.</p>
+    <div class="color-card" id="colorCard" hidden>
+      <div id="colorPreview" aria-hidden="true"></div>
+      <div id="colorValues" aria-live="polite"></div>
+    </div>
+    <div id="colorHistory" role="group" aria-label="Recent colors"></div>
+    <div class="status" id="colorStatus" role="status"></div>
+  </div>
 
-  <hr>
+  <div class="panel" id="grammarPanel" hidden>
+  <p class="hint" style="margin: 0;">Select text in a supported editor, then choose Fix or Rewrite, or press Alt+Shift+F / Alt+Shift+R.</p>
+  <p class="hint" id="noKeyHint" hidden>To start, add your Anthropic API key in settings (the gear, top right).</p>
+  </div>
 
+  <div class="panel" id="snippetsPanel" hidden>
+    <p class="hint" id="noSnippetsHint" style="margin: 0;" hidden>No snippets yet. Save text under a shortcut such as /intro, then type the shortcut to expand it.</p>
+    <p class="hint" id="snippetCopyHint" style="margin: 0 0 8px;" hidden>Click a snippet to copy it.</p>
+    <div id="snippetList"></div>
+    <div class="status" id="snippetStatus" role="status"></div>
+    <button id="addSnippetBtn" type="button">Add snippet</button>
+    <button id="editSnippetsBtn" type="button" hidden>Edit or delete snippets</button>
+  </div>
+
+  <div class="panel" id="settingsPanel" hidden>
   <label for="apiKeyInput">Anthropic API Key</label>
   <div class="saved-key" id="savedKeyRow">
     <code id="savedKeyMask"></code>
@@ -108,7 +187,7 @@
   <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" />
   <button id="saveBtn" type="button">Save Key</button>
   <div class="status" id="status"></div>
-  <p class="privacy-note">The key is stored locally on this browser profile, not in Chrome Sync, and web pages cannot read it. Text you choose to fix or rewrite is sent to Anthropic. Nothing is sent until you click Fix or Rewrite or use a shortcut.</p>
+  <p class="privacy-note">The key is stored locally on this browser profile, not in Chrome Sync, and web pages cannot read it. Text you choose to fix or rewrite is sent to Anthropic. Unless you turn on checking as you type, nothing is sent until you click Fix or Rewrite or use a shortcut.</p>
 
   <hr>
 
@@ -122,22 +201,34 @@
   </select>
   <p class="hint">Both actions still appear when text is selected. This only changes which one is primary.</p>
 
-  <label style="margin-top: 12px;">This site</label>
+  <p class="hint">
+    Get your API key at <a href="https://console.anthropic.com" target="_blank" rel="noreferrer">console.anthropic.com</a>
+  </p>
+
+  <hr>
+
+  <label class="toggle-row">
+    <input type="checkbox" id="liveCheckToggle" />
+    <span class="toggle-label">Underline mistakes as I type</span>
+  </label>
+  <p class="hint">Sends each paragraph you type to Anthropic when you pause, using your API key. Off by default.</p>
+  <label for="liveModelSelect">Model for checking as you type</label>
+  <select id="liveModelSelect"></select>
+
   <label class="toggle-row">
     <input type="checkbox" id="disableSiteToggle" />
-    <span class="toggle-label">Disable on <span class="host" id="hostLabel">this site</span></span>
+    <span class="toggle-label">Turn off grammar and snippets on <span class="host" id="hostLabel">this site</span></span>
   </label>
-
   <div class="status" id="settingsStatus"></div>
 
-  <p class="hint">
-    Get your API key at <a href="https://console.anthropic.com" target="_blank" rel="noreferrer">console.anthropic.com</a><br>
-    Select text in a supported editor, then choose Fix or Rewrite, or press Alt+Shift+F / Alt+Shift+R.
-  </p>
+  </div>
 
   <script src="config.js"></script>
   <script src="key-store.js"></script>
+  <script src="snippets.js"></script>
   <script src="popup.js"></script>
+  <script src="color.js"></script>
+  <script src="color-picker.js"></script>
 </body>
 </html>
 

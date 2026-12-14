@@ -31,14 +31,17 @@ test("manifest registers the background worker and helper content scripts", () =
   assert.deepEqual(manifest.host_permissions, ["https://api.anthropic.com/*"]);
   assert.deepEqual(
     manifest.content_scripts[0].js,
-    ["config.js", "diff.js", "editor-adapters.js", "snippets.js", "content.js"]
+    ["config.js", "page-settings.js", "diff.js", "editor-adapters.js", "snippets.js", "snippet-input.js", "suggestion-ui.js", "live-check.js", "content.js"]
   );
+  // The screenshot and font tools are injected only when started from the popup.
+  assert.deepEqual(manifest.permissions, ["storage", "activeTab", "scripting"]);
 });
 
 test("page scripts cannot reach or drive Quill's UI", () => {
   const content = read("content.js");
-  assert.match(content, /attachShadow\(\{ mode: "closed" \}\)/);
-  assert.doesNotMatch(content, /mode: "open"/);
+  const ui = read("suggestion-ui.js");
+  assert.match(ui, /attachShadow\(\{ mode: "closed" \}\)/);
+  assert.doesNotMatch(ui, /mode: "open"/);
   assert.match(content, /if \(!event\?\.isTrusted\) return;/);
 });
 

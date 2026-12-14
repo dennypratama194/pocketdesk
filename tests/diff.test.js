@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { escapeHTML, buildDiffHTML, tokenizeForDiff } = require("../diff.js");
+const { escapeHTML, buildDiffHTML, buildHunks, tokenizeForDiff } = require("../diff.js");
 
 test("escapeHTML escapes markup-sensitive characters", () => {
   assert.equal(
@@ -25,3 +25,19 @@ test("punctuation changes highlight only the punctuation", () => {
   assert.match(html, /<span>there<\/span><span style="[^"]+">,<\/span> <span>how /);
 });
 
+
+test("buildHunks gives separate corrections that rebuild the refined text", () => {
+  for (const [original, refined] of [
+    ["this sentense has a eror", "this sentence has an error"],
+    ["She went store yesterday", "She went to the store yesterday"],
+    ["Hi there how are you", "Hi there, how are you"],
+    ["I will discuss about it", "I will discuss it"],
+    ["so it works", "It works"],
+  ]) {
+    const hunks = buildHunks(original, refined);
+    const rebuilt = [...hunks].reverse().reduce((text, h) => text.slice(0, h.start) + h.replacement + text.slice(h.end), original);
+    assert.equal(rebuilt, refined);
+    assert.ok(hunks.every((h) => h.end > h.start && h.replacement), "every hunk can be underlined");
+  }
+  assert.deepEqual(buildHunks("same text here", "same text here"), []);
+});

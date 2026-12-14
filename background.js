@@ -1,10 +1,11 @@
-importScripts("config.js", "prompts.js", "key-store.js", "budget.js");
+importScripts("config.js", "prompts.js", "key-store.js", "budget.js", "capture-worker.js");
 
 const {
   MAX_SELECTION_CHARS,
   REQUEST_TIMEOUT_MS,
   MAX_RETRIES,
   REQUEST_BUDGET,
+  LIVE_BUDGET,
   normalizeModel,
   normalizeMode,
 } = QuillConfig;
@@ -14,8 +15,9 @@ const activeRequests = new Map();
 const BUDGET_STORAGE_KEY = "requestBudget";
 let budgetQueue = Promise.resolve();
 
+// Runs on every worker start, which happens after each idle period. The key
+// migration below needs to run only when the extension or browser starts.
 lockDownLocalStorage();
-QuillKeyStore.migrateLegacyKey().catch(() => {});
 
 chrome.runtime.onInstalled.addListener(() => {
   lockDownLocalStorage();
@@ -88,11 +90,12 @@ async function lockDownLocalStorage() {
 }
 
 // Serialized so two requests arriving together can't both read the same count.
-function consumeBudget() {
+function consumeBudget(live = false) {
+  const key = live ? "liveBudget" : BUDGET_STORAGE_KEY;
   const run = budgetQueue.then(async () => {
-    const stored = await chrome.storage.local.get(BUDGET_STORAGE_KEY);
-    const result = QuillBudget.consume(stored[BUDGET_STORAGE_KEY], Date.now(), REQUEST_BUDGET);
-    await chrome.storage.local.set({ [BUDGET_STORAGE_KEY]: result.state });
+    const stored = await chrome.storage.local.get(key);
+    const result = QuillBudget.consume(stored[key], Date.now(), live ? LIVE_BUDGET : REQUEST_BUDGET);
+    await chrome.storage.local.set({ [key]: result.state });
     return result;
   });
   budgetQueue = run.catch(() => {});
@@ -132,13 +135,13 @@ async function handleGrammarRequest(port, message) {
     safePost(port, {
       type: "error",
       requestId,
-      message: "No API key found. Open Quill and save your Anthropic key first.",
+      message: "No API key found. Open Pocketdesk and save your Anthropic key first.",
       code: "missing_key",
     });
     return;
   }
 
-  const budget = await consumeBudget();
+  const budget = await consumeBudget(message.live === true);
   if (!budget.ok) {
     safePost(port, { type: "error", requestId, message: budget.reason, code: "budget" });
     return;
@@ -197,8 +200,9 @@ async function callAnthropic({ apiKey, model, mode, text, signal, onChunk }) {
     stream: true,
     // Grammar fixes don't benefit from extended reasoning, and thinking tokens
     // would delay the first streamed words and count against max_tokens.
-    // The 5.5 models reject "disabled"; "between_tools" is how they turn it off.
-    thinking: { type: "between_tools" },
+    // Each model turns it off differently: Sonnet 5.5 rejects "disabled", and
+    // only Sonnet 5.5 accepts "between_tools".
+    thinking: { type: model === "claude-sonnet-5-5" ? "between_tools" : "disabled" },
     system: prompt.system,
     messages: [
       {
@@ -349,7 +353,7 @@ async function readApiError(response) {
 
 function friendlyError(error) {
   const status = error?.status;
-  if (status === 401) return "Anthropic rejected the API key. Check the key in Quill settings.";
+  if (status === 401) return "Anthropic rejected the API key. Check the key in Pocketdesk settings.";
   if (status === 403) return "Anthropic refused this request. Check your API account permissions.";
   if (status === 429) return "Anthropic is rate limiting requests. Please try again shortly.";
   if (status >= 500) return "Anthropic is temporarily unavailable. Please try again.";

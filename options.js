@@ -65,4 +65,6 @@ list.addEventListener("input", (event) => { event.target.form.dataset.dirty = "1
 
 chrome.storage.sync.get(null).then((items) => {
   for (const [trigger, body] of fromStorage(items)) addCard(trigger, body);
+  // The popup's "Add snippet" lands here with a blank card ready to type in.
+  if (location.hash === "#new") addCard().elements.trigger.focus();
 });

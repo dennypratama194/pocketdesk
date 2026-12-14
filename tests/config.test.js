@@ -26,3 +26,8 @@ test("mode normalization only permits grammar or rewrite", () => {
   assert.equal(config.normalizeMode("anything-else"), "grammar");
 });
 
+
+test("checking as you type defaults to Haiku but keeps a chosen model", () => {
+  assert.equal(config.normalizeLiveModel(undefined), "claude-haiku-5-5");
+  assert.equal(config.normalizeLiveModel("claude-sonnet-5-5"), "claude-sonnet-5-5");
+});

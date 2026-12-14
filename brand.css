@@ -1,0 +1,14 @@
+/* Pocketdesk colors for extension pages. */
+:root {
+  color-scheme: dark;
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --border: rgba(255, 255, 255, 0.14);
+  --text: #ededed;
+  --muted: #ababab;
+  --accent: #a7adff;
+  --accent-hover: #bec2ff;
+  --accent-rgb: 167, 173, 255;
+  --error: #ff969e;
+  --error-rgb: 255, 150, 158;
+}

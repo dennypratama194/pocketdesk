@@ -1,6 +1,6 @@
-# Contributing to Quill
+# Contributing to Pocketdesk
 
-Thanks for your interest in improving Quill.
+Thanks for your interest in improving Pocketdesk.
 
 ## Before submitting a change
 

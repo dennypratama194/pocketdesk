@@ -20,7 +20,7 @@
     if (minute.length >= limits.perMinute) {
       return {
         ok: false,
-        reason: `Quill is limited to ${limits.perMinute} requests per minute. Wait a moment and try again.`,
+        reason: `Pocketdesk is limited to ${limits.perMinute} requests per minute. Wait a moment and try again.`,
         state: { minute, day: today, dayCount },
       };
     }
@@ -28,7 +28,7 @@
     if (dayCount >= limits.perDay) {
       return {
         ok: false,
-        reason: `Quill reached its daily limit of ${limits.perDay} requests. It resets tomorrow.`,
+        reason: `Pocketdesk reached its daily limit of ${limits.perDay} requests. It resets tomorrow.`,
         state: { minute, day: today, dayCount },
       };
     }

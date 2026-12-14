@@ -10,9 +10,9 @@ If private vulnerability reporting is not available, open a public issue request
 
 ## Security and privacy considerations
 
-Quill is a local Chrome extension that sends **only text selected and submitted by the user** to Anthropic's API. API credentials are stored in Chrome's local extension storage and used by its background worker.
+Pocketdesk is a local Chrome extension that sends **only text selected and submitted by the user** to Anthropic's API. API credentials are stored in Chrome's local extension storage and used by its background worker.
 
 Using a personal API key can incur usage charges. Keep your API key private and configure billing controls in your Anthropic account.
 
-Quill works on many websites via its content script. Only use it with text you are permitted to send to an external AI provider.
+Pocketdesk works on many websites via its content script. Only use it with text you are permitted to send to an external AI provider.
 

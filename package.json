@@ -1,13 +1,14 @@
 {
-  "name": "quill-grammar-extension",
+  "name": "pocketdesk-extension",
   "version": "2.2.0",
   "private": true,
-  "description": "Lightweight MV3 grammar and rewrite extension powered by Anthropic.",
+  "description": "Chrome extension for grammar, snippets, screenshots, fonts, and colors.",
   "scripts": {
-    "check": "node --check config.js && node --check prompts.js && node --check key-store.js && node --check budget.js && node --check diff.js && node --check editor-adapters.js && node --check snippets.js && node --check options.js && node --check background.js && node --check content.js && node --check popup.js",
+    "check": "node --check config.js && node --check page-settings.js && node --check prompts.js && node --check key-store.js && node --check budget.js && node --check diff.js && node --check editor-adapters.js && node --check snippets.js && node --check snippet-input.js && node --check suggestion-ui.js && node --check live-check.js && node --check options.js && node --check background.js && node --check content.js && node --check popup.js && node --check capture-page.js && node --check capture-worker.js && node --check capture.js && node --check pdf.js && node --check font-inspect.js && node --check color.js && node --check color-picker.js",
     "test": "node --test tests/*.test.js",
     "verify": "npm run check && npm test",
-    "test:e2e": "node --test tests/e2e/*.e2e.js"
+    "test:e2e": "node --test tests/e2e/*.e2e.js",
+    "bench": "node tests/perf/bench.js"
   },
   "engines": {
     "node": ">=20"

@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Quill",
+  "name": "Pocketdesk",
   "version": "2.2.0",
-  "description": "Quill — fix and rewrite English with AI, right where you type.",
-  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "permissions": ["storage", "activeTab"],
+  "description": "Grammar fixes, text snippets, full-page screenshots, font identification and a color picker.",
+  "icons": { "16": "icons/pocketdesk-16.png", "32": "icons/pocketdesk-32.png", "48": "icons/pocketdesk-48.png", "128": "icons/pocketdesk-128.png" },
+  "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://api.anthropic.com/*"
   ],
@@ -14,7 +14,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["config.js", "diff.js", "editor-adapters.js", "snippets.js", "content.js"],
+      "js": ["config.js", "page-settings.js", "diff.js", "editor-adapters.js", "snippets.js", "snippet-input.js", "suggestion-ui.js", "live-check.js", "content.js"],
       "run_at": "document_idle",
       "all_frames": true,
       "match_about_blank": true,
@@ -33,8 +33,9 @@
     }
   },
   "action": {
+    "default_title": "Pocketdesk",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+    "default_icon": { "16": "icons/pocketdesk-16.png", "32": "icons/pocketdesk-32.png", "48": "icons/pocketdesk-48.png", "128": "icons/pocketdesk-128.png" }
   }
 }
 
