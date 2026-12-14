@@ -187,3 +187,30 @@ test("works inside iframes", async () => {
   await page.close();
 });
 
+
+test("expands a snippet, and selects its placeholder", async () => {
+  await worker.evaluate(() => chrome.storage.sync.set({ "snippet:/upwork1": "Hi,\nI can [change] today." }));
+  const page = await openPage("textarea");
+  const field = page.locator("#field");
+  await field.fill("");
+  await field.pressSequentially("/upwork1");
+  await page.waitForFunction(() => document.getElementById("field").value.includes("today"));
+
+  await page.keyboard.press("Shift"); // a keyup must not bring up the Fix button
+  assert.equal(await page.locator("#quill-fix-host").count(), 0);
+  await page.keyboard.type("help");
+  assert.equal(await field.inputValue(), "Hi,\nI can help today.");
+  await page.close();
+});
+
+test("expands a snippet in a contenteditable and Ctrl+Z restores the shortcut", async () => {
+  await worker.evaluate(() => chrome.storage.sync.set({ "snippet:/sig": "Best regards" }));
+  const page = await openPage("editable");
+  const field = page.locator("#field");
+  await field.fill("");
+  await field.pressSequentially("/sig");
+  await page.waitForFunction(() => document.getElementById("field").innerText.includes("Best regards"));
+  await field.press("ControlOrMeta+z");
+  assert.equal((await field.innerText()).trim(), "/sig");
+  await page.close();
+});

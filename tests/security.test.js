@@ -31,7 +31,7 @@ test("manifest registers the background worker and helper content scripts", () =
   assert.deepEqual(manifest.host_permissions, ["https://api.anthropic.com/*"]);
   assert.deepEqual(
     manifest.content_scripts[0].js,
-    ["config.js", "diff.js", "editor-adapters.js", "content.js"]
+    ["config.js", "diff.js", "editor-adapters.js", "snippets.js", "content.js"]
   );
 });
 

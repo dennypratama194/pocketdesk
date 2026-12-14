@@ -4,7 +4,7 @@
   "private": true,
   "description": "Lightweight MV3 grammar and rewrite extension powered by Anthropic.",
   "scripts": {
-    "check": "node --check config.js && node --check prompts.js && node --check key-store.js && node --check budget.js && node --check diff.js && node --check editor-adapters.js && node --check background.js && node --check content.js && node --check popup.js",
+    "check": "node --check config.js && node --check prompts.js && node --check key-store.js && node --check budget.js && node --check diff.js && node --check editor-adapters.js && node --check snippets.js && node --check options.js && node --check background.js && node --check content.js && node --check popup.js",
     "test": "node --test tests/*.test.js",
     "verify": "npm run check && npm test",
     "test:e2e": "node --test tests/e2e/*.e2e.js"

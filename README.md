@@ -10,6 +10,7 @@ Quill uses Anthropic's API with **your own API key**. There is no Quill account,
 
 - **Fix grammar:** Correct mistakes and awkward English while preserving your meaning and tone.
 - **Rewrite:** Improve clarity, flow, and wording without changing your intent.
+- **Snippets:** Save reusable text under a shortcut such as `/intro` (popup → **Manage snippets**). Typing the shortcut expands it. In plain text boxes, the first `[placeholder]` is selected.
 - **Review before applying:** See highlighted additions and deletions; accept or dismiss each suggestion.
 - **Works where you type:** Supports ordinary text inputs, textareas, contenteditable editors, and certain rich-text editors.
 - **Keyboard shortcuts:** Fix with `Alt+Shift+F`; rewrite with `Alt+Shift+R` (configurable in Chrome).
@@ -35,6 +36,7 @@ Quill injects a content script into websites so it can offer actions inside supp
 
 - Only the selected text you explicitly submit through **Fix**, **Rewrite**, or a keyboard shortcut is sent to Anthropic for processing.
 - Your Anthropic API key is saved in `chrome.storage.local`, not Chrome Sync. API calls are made by the extension's background service worker.
+- Snippets are saved in Chrome Sync (about 8 KB each, 100 KB in total). Expanding one sends nothing to Anthropic.
 - There is no Quill-operated backend or analytics service in this repository.
 - You can disable Quill for a particular site using its popup.
 - Do not submit passwords, private credentials, or other sensitive text to an AI provider.

@@ -16,6 +16,9 @@ let currentModel = DEFAULT_MODEL;
 let defaultMode = DEFAULT_MODE;
 let activeRequest = null;
 let pointerDownInQuillUI = false;
+let snippets = new Map();
+let expandingSnippet = false;
+let selectedPlaceholder = null;
 
 initializeSettings();
 
@@ -38,6 +41,8 @@ document.addEventListener("keydown", (event) => {
     removeSuggestion();
   }
 }, true);
+
+document.addEventListener("input", handleSnippetInput, true);
 
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.type === "quill-command") runKeyboardCommand(message.mode);
@@ -79,8 +84,15 @@ function initializeSettings() {
     defaultMode = normalizeMode(storedMode);
   });
 
+  const loadSnippets = () => chrome.storage.sync.get(null, (items) => {
+    snippets = QuillSnippets.fromStorage(items);
+  });
+  loadSnippets();
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync") return;
+
+    if (Object.keys(changes).some((key) => key.startsWith(QuillSnippets.PREFIX))) loadSnippets();
 
     if (changes.disabledSites) {
       const sites = Array.isArray(changes.disabledSites.newValue)
@@ -115,7 +127,8 @@ function handleSelection(event) {
   if (siteDisabled || activeRequest) return;
 
   const selection = readActiveSelection();
-  if (!selection || selection.text.trim().length <= 5) {
+  // A snippet's [placeholder] is selected to be typed over, not to be fixed.
+  if (!selection || selection.text.trim().length <= 5 || selection.text === selectedPlaceholder) {
     removeFixButton();
     return;
   }
@@ -133,6 +146,67 @@ function handleSelection(event) {
 
   lastSelectionRect = selection.rect;
   showFixButton(selection.rect);
+}
+
+// Only a single typed character counts, so pastes, undo and Quill's own
+// insertions can't expand anything.
+function handleSnippetInput(event) {
+  if (!event.isTrusted || siteDisabled || expandingSnippet) return;
+  if (event.inputType !== "insertText" || event.isComposing || event.data?.length !== 1) return;
+
+  selectedPlaceholder = null;
+  const element = QuillEditors.getDeepActiveElement(document);
+  if (!QuillEditors.isTextInput(element)) return;
+
+  // Wait for the page's own handlers to process the keystroke first.
+  setTimeout(() => expandSnippet(element), 0);
+}
+
+function expandSnippet(element) {
+  const snapshot = snippetSnapshot(element);
+  if (!snapshot) return;
+  const body = snippets.get(snapshot.originalText);
+
+  expandingSnippet = true;
+  try {
+    if (!QuillEditors.applyRefinedText(snapshot, body).ok) return;
+  } finally {
+    expandingSnippet = false;
+  }
+
+  // shortcut: placeholder selection in inputs and textareas only; extend to
+  // contenteditable if a snippet with [brackets] is used in a rich editor.
+  const placeholder = body.match(/\[[^\]\n]*\]/);
+  if (!placeholder || snapshot.kind !== "input") return;
+  const start = element.value.indexOf(placeholder[0], snapshot.start);
+  if (start < 0) return;
+  selectedPlaceholder = placeholder[0];
+  element.setSelectionRange(start, start + placeholder[0].length);
+}
+
+// A snapshot covering the shortcut just before the caret, or null.
+function snippetSnapshot(element) {
+  if (element.isContentEditable) {
+    const selection = QuillEditors.getSelectionFor(element);
+    const node = selection?.focusNode;
+    if (!selection?.isCollapsed || node?.nodeType !== Node.TEXT_NODE || !element.contains(node)) return null;
+
+    const end = selection.focusOffset;
+    const trigger = QuillSnippets.findTrigger(node.data.slice(0, end), snippets.keys());
+    if (!trigger) return null;
+
+    const range = document.createRange();
+    range.setStart(node, end - trigger.length);
+    range.setEnd(node, end);
+    return QuillEditors.createSelectionSnapshot(element, trigger, range);
+  }
+
+  // Email inputs report no caret position, so they are skipped.
+  const end = element.selectionStart;
+  if (!Number.isInteger(end) || element.selectionEnd !== end) return null;
+  const trigger = QuillSnippets.findTrigger(element.value.slice(0, end), snippets.keys());
+  if (!trigger) return null;
+  return { kind: "input", element, originalText: trigger, start: end - trigger.length, end };
 }
 
 function readActiveSelection() {

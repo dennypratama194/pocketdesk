@@ -93,6 +93,8 @@ function flashStatus(element, message, kind) {
   }
 }
 
+document.getElementById("snippetsBtn").addEventListener("click", () => chrome.runtime.openOptionsPage());
+
 saveBtn.addEventListener("click", async () => {
   const key = apiKeyInput.value.trim();
 
