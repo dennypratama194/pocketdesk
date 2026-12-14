@@ -328,7 +328,7 @@ const QuillLiveCheck = (() => {
       host.style.cssText = `all:initial;position:fixed;z-index:2147483647;left:${left}px;top:${top}px;width:280px;`;
 
       const box = document.createElement("div");
-      box.style.cssText = "background:#121212;color:#ededed;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:12px;box-shadow:0 4px 24px rgba(0,0,0,.5);font:13px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;";
+      box.style.cssText = "background:rgba(28,28,32,.9);backdrop-filter:blur(24px) saturate(180%);color:#ededed;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.4);font:13px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;";
       const change = document.createElement("div");
       const before = document.createElement("s");
       before.textContent = mark.paragraph.slice(mark.hunk.start, mark.hunk.end);
@@ -341,7 +341,7 @@ const QuillLiveCheck = (() => {
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:8px;margin-top:10px;";
       row.append(
-        popoverButton("Accept", "background:#a7adff;color:#121212;border:0;font-weight:700;", () => accept(mark)),
+        popoverButton("Accept", "background:#f2f2f2;color:#121212;border:0;font-weight:700;", () => accept(mark)),
         popoverButton("Ignore", "background:transparent;color:#ababab;border:1px solid rgba(255,255,255,.14);", () => {
           forget(mark);
           draw();
@@ -357,7 +357,7 @@ const QuillLiveCheck = (() => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
-      button.style.cssText = `appearance:none;flex:1;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;${style}`;
+      button.style.cssText = `appearance:none;flex:1;padding:5px 10px;border-radius:9px;cursor:pointer;font-size:12px;${style}`;
       button.addEventListener("mousedown", (event) => event.preventDefault()); // keep the editor focused
       button.addEventListener("click", (event) => {
         event.stopPropagation();

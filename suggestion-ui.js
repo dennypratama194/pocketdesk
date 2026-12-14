@@ -22,7 +22,7 @@ const QuillSuggestionUI = (() => {
 
     const preview = document.createElement("div");
     preview.style.cssText = `
-      display:none;background:#1e1e1e;border-radius:8px;padding:10px;margin-top:10px;
+      display:none;background:rgba(255,255,255,.07);border-radius:10px;padding:10px;margin-top:10px;
       line-height:1.7;font-size:13px;white-space:pre-wrap;max-height:180px;overflow-y:auto;
     `;
     box.appendChild(preview);
@@ -87,7 +87,7 @@ const QuillSuggestionUI = (() => {
 
     const diff = document.createElement("div");
     diff.style.cssText = `
-      background:#1e1e1e;border-radius:8px;padding:10px;margin-bottom:10px;line-height:1.7;
+      background:rgba(255,255,255,.07);border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.7;
       font-size:13px;max-height:min(45vh,400px);overflow-y:auto;overscroll-behavior:contain;
     `;
     diff.innerHTML = QuillDiff.buildDiffHTML(original, refined);
@@ -100,7 +100,7 @@ const QuillSuggestionUI = (() => {
     acceptButton.type = "button";
     acceptButton.textContent = "✅ Accept";
     acceptButton.style.cssText = `
-      appearance:none;background:#a7adff;color:#121212;border:0;border-radius:6px;
+      appearance:none;background:#f2f2f2;color:#121212;border:0;border-radius:9px;
       padding:6px 14px;cursor:pointer;font-weight:700;font-size:12px;flex:1;
     `;
 
@@ -172,9 +172,9 @@ const QuillSuggestionUI = (() => {
 
     const box = document.createElement("div");
     box.style.cssText = `
-      box-sizing:border-box;background:#121212;color:#ededed;border:1px solid rgba(255,255,255,.14);
-      border-radius:12px;padding:14px 16px;font-size:13px;width:100%;max-height:${placement.maxHeight}px;
-      overflow-y:auto;box-shadow:0 4px 24px rgba(0,0,0,.5);
+      box-sizing:border-box;background:rgba(28,28,32,.9);backdrop-filter:blur(24px) saturate(180%);color:#ededed;border:1px solid rgba(255,255,255,.14);
+      border-radius:16px;padding:14px 16px;font-size:13px;width:100%;max-height:${placement.maxHeight}px;
+      overflow-y:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.4);
       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;line-height:1.6;
     `;
 
@@ -207,7 +207,7 @@ const QuillSuggestionUI = (() => {
     style.textContent = `
       @keyframes quillDotPulse{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
       .quill-dots{display:inline-flex;gap:4px;margin-left:6px;align-items:center}
-      .quill-dots span{width:5px;height:5px;background:#a7adff;border-radius:50%;animation:quillDotPulse 1.2s ease-in-out infinite}
+      .quill-dots span{width:5px;height:5px;background:#f2f2f2;border-radius:50%;animation:quillDotPulse 1.2s ease-in-out infinite}
       .quill-dots span:nth-child(2){animation-delay:.15s}.quill-dots span:nth-child(3){animation-delay:.3s}
     `;
     return style;
@@ -216,14 +216,14 @@ const QuillSuggestionUI = (() => {
   function secondaryButtonStyle(extra = "") {
     return `
       appearance:none;background:transparent;color:#ababab;border:1px solid rgba(255,255,255,.14);
-      border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px;${extra}
+      border-radius:9px;padding:6px 14px;cursor:pointer;font-size:12px;${extra}
     `;
   }
 
   function makeLabel() {
     const label = document.createElement("div");
     label.style.cssText = `
-      font-size:11px;color:#a7adff;margin-bottom:8px;font-weight:700;letter-spacing:.5px;
+      font-size:11px;color:#f2f2f2;margin-bottom:8px;font-weight:700;letter-spacing:.5px;
     `;
     label.textContent = "Pocketdesk";
     return label;

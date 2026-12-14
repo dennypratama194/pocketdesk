@@ -158,7 +158,7 @@ test("loads the Pocketdesk favicon and palette on every extension page", async (
     assert.equal(brand.iconPath, "/icons/pocketdesk-32.png");
     assert.equal(brand.iconWidth, 32);
     assert.equal(brand.background, "rgb(18, 18, 18)");
-    assert.equal(brand.accent, "#a7adff");
+    assert.equal(brand.accent, "#f2f2f2");
     await page.close();
   }
 });

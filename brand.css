@@ -2,13 +2,43 @@
 :root {
   color-scheme: dark;
   --bg: #121212;
-  --surface: #1e1e1e;
-  --border: rgba(255, 255, 255, 0.14);
+  --surface: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.11);
   --text: #ededed;
   --muted: #ababab;
-  --accent: #a7adff;
-  --accent-hover: #bec2ff;
-  --accent-rgb: 167, 173, 255;
+  --accent: #f2f2f2;
+  --accent-hover: #ffffff;
+  --accent-rgb: 255, 255, 255;
   --error: #ff969e;
   --error-rgb: 255, 150, 158;
+}
+
+/* Frosted glass. Chrome can't blur the desktop behind a popup, so a soft color
+   glow sits under translucent surfaces instead. "html body" beats each page's
+   own background shorthand. */
+html body {
+  background-image:
+    radial-gradient(420px 300px at 0% 0%, rgba(255, 255, 255, 0.20), transparent 70%),
+    radial-gradient(360px 320px at 100% 35%, rgba(255, 255, 255, 0.13), transparent 70%),
+    radial-gradient(420px 340px at 30% 100%, rgba(255, 255, 255, 0.08), transparent 70%);
+  background-attachment: fixed;
+}
+.tile, .notice, .privacy-note, .color-row, .snippet-row, .gear, input, select, textarea, form, button.secondary, #addButton {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+option { background: #2a2a2e; }
+
+/* Black and white: the logo follows. */
+.brand-logo { filter: grayscale(1) brightness(1.15); }
+
+/* Frosted tool buttons. */
+html body .tile {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  border-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+html body .tile:hover, html body .tile[aria-expanded="true"] {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.10));
+  border-color: rgba(255, 255, 255, 0.40);
 }

@@ -70,13 +70,13 @@
       globalThis.quillFontRoot = root;
       root.innerHTML = `<style>
         div { position: fixed; box-sizing: border-box; font: 12px/1.5 system-ui, sans-serif; color: #ededed; }
-        .bar, .tip, .card { background: #1e1e1e; border: 1px solid #a7adff; border-radius: 8px; padding: 6px 10px; }
+        .bar, .tip, .card { background: rgba(28,28,32,.9); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 12px 40px rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 6px 10px; }
         .bar { top: 10px; right: 10px; }
         .tip, .box { pointer-events: none; }
-        .box { border: 1px solid #a7adff; }
+        .box { border: 1px solid #f2f2f2; }
         .card { width: 280px; max-height: 260px; overflow: auto; overflow-wrap: anywhere; user-select: text; }
         .card span { color: #ababab; }
-        button { margin-left: 8px; font: inherit; color: #a7adff; background: none; border: 0; cursor: pointer; }
+        button { margin-left: 8px; font: inherit; color: #f2f2f2; background: none; border: 0; cursor: pointer; }
         [hidden] { display: none; }
       </style>
       <div class="box" hidden></div><div class="tip" hidden></div><div class="card" hidden></div>

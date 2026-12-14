@@ -25,7 +25,7 @@
     label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; }
 
     input, select {
-      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+      width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
       background: var(--surface); color: var(--text); font-size: 12px; outline: none;
       transition: border-color 0.15s;
     }
@@ -45,7 +45,7 @@
 
     button {
       margin-top: 8px; width: 100%; padding: 8px; background: var(--accent); color: var(--bg);
-      border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 13px;
+      border: none; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px;
       transition: background 0.15s;
     }
     button:hover { background: var(--accent-hover); }
@@ -63,7 +63,7 @@
       display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 8px; text-align: left;
       background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 400; font-size: 12px;
     }
-    .color-row:hover { background: #262626; border-color: rgba(var(--accent-rgb), 0.45); }
+    .color-row:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(var(--accent-rgb), 0.45); }
     .color-row small { width: 26px; color: var(--muted); font-size: 10px; font-weight: 600; }
     .color-row code { flex: 1; white-space: nowrap; }
     .color-row em { white-space: nowrap; font-style: normal; font-size: 10px; color: var(--muted); }
@@ -76,16 +76,16 @@
       background: transparent; color: var(--muted); border-radius: 8px;
     }
     .gear svg { width: 18px; height: 18px; }
-    .gear:hover, .gear[aria-expanded="true"] { background: #262626; color: var(--accent); }
+    .gear:hover, .gear[aria-expanded="true"] { background: rgba(255, 255, 255, 0.13); color: var(--accent); }
     .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .tile {
       margin: 0; padding: 0; aspect-ratio: 1; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 6px; background: var(--surface);
-      color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+      color: var(--text); border: 1px solid var(--border); border-radius: 16px;
       font-size: 10px; font-weight: 600;
     }
     .tile svg { width: 22px; height: 22px; color: var(--accent); }
-    .tile:hover, .tile[aria-expanded="true"] { background: #262626; border-color: rgba(var(--accent-rgb), 0.45); }
+    .tile:hover, .tile[aria-expanded="true"] { background: rgba(255, 255, 255, 0.13); border-color: rgba(var(--accent-rgb), 0.45); }
     .tile:disabled { opacity: 0.5; cursor: progress; }
     .panel { margin-top: 12px; }
     .panel[hidden] { display: none; }
@@ -94,7 +94,7 @@
       display: block; margin: 0 0 6px; text-align: left; background: var(--surface); color: var(--text);
       border: 1px solid var(--border); font-weight: 400;
     }
-    .snippet-row:hover { background: #262626; border-color: rgba(var(--accent-rgb), 0.45); }
+    .snippet-row:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(var(--accent-rgb), 0.45); }
     .snippet-row code { display: block; font-size: 12px; color: var(--accent); }
     .snippet-row span { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #editSnippetsBtn { background: transparent; color: var(--muted); font-weight: 400; font-size: 11px; }
@@ -105,7 +105,7 @@
     .success { background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb), 0.2); display: block; }
     .error { background: rgba(var(--error-rgb), 0.1); color: var(--error); border: 1px solid rgba(var(--error-rgb), 0.2); display: block; }
 
-    .notice { margin-top: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .notice { margin-top: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
     .notice[hidden] { display: none; }
     .notice strong { display: block; font-size: 13px; }
     .notice p { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.55; }

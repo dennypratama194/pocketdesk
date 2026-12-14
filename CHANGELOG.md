@@ -6,6 +6,7 @@ Quill, a grammar extension, becomes **Pocketdesk**: writing and web tools in one
 
 ### Renamed and redesigned
 
+- Black and white, frosted-glass look for the popup, pages, on-page panels and toolbar icon. The popup's own window frame is drawn by Chrome and can't be restyled.
 - New name, icons, logo and palette (`brand.css`). Saved keys, settings, snippets and keyboard shortcuts keep working. Internal identifiers still use `quill`.
 - The popup is a row of tool tiles with Grammar first and open by default. Settings moved behind a gear icon.
 - Without a saved API key, the Grammar panel points to the gear instead of opening Settings.
