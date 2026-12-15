@@ -154,6 +154,13 @@ const QuillLiveCheck = (() => {
         }));
         lastError = "";
       } catch (error) {
+        // Orphaned by an extension reload: retrying can never work. Stay quiet;
+        // the next manual Fix explains it and offers a refresh.
+        if (error.code === "context-lost") {
+          pausedUntil = Infinity;
+          busy = false;
+          return;
+        }
         pausedUntil = Date.now() + RETRY_AFTER_ERROR_MS;
         // Say it once; repeating it after every pause would get in the way of typing.
         // Never replace a Fix or Rewrite suggestion the user is reading.

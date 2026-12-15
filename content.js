@@ -294,7 +294,7 @@ async function checkGrammar(snapshot, mode = DEFAULT_MODE, { anchorRect = null, 
   QuillSuggestionUI.setReturnFocus(fromKeyboard ? snapshot.element : null);
 
   if (!chrome?.runtime?.connect) {
-    QuillSuggestionUI.showErrorBox("Extension context lost. Refresh this page and try again.");
+    QuillSuggestionUI.showErrorBox(CONTEXT_LOST_MESSAGE, { refresh: true });
     return;
   }
 
@@ -347,11 +347,19 @@ async function checkGrammar(snapshot, mode = DEFAULT_MODE, { anchorRect = null, 
     if (error?.code === "cancelled") {
       QuillSuggestionUI.removeSuggestion();
     } else {
-      QuillSuggestionUI.showErrorBox(error?.message || "Something went wrong. Please try again.");
+      QuillSuggestionUI.showErrorBox(error?.message || "Something went wrong. Please try again.", { refresh: error?.code === "context-lost" });
     }
   } finally {
     activeRequest = null;
   }
+}
+
+const CONTEXT_LOST_MESSAGE = "Pocketdesk was updated or reloaded. Refresh this page to keep using it.";
+
+function contextLostError() {
+  const error = new Error(CONTEXT_LOST_MESSAGE);
+  error.code = "context-lost";
+  return error;
 }
 
 function createApiRequest({ text, mode, model, live = false, onChunk }) {
@@ -369,7 +377,7 @@ function createApiRequest({ text, mode, model, live = false, onChunk }) {
     try {
       port = chrome.runtime.connect({ name: "quill-api" });
     } catch (_) {
-      reject(new Error("Extension context lost. Refresh this page and try again."));
+      reject(contextLostError());
       return;
     }
 

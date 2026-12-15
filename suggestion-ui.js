@@ -44,7 +44,7 @@ const QuillSuggestionUI = (() => {
     return { preview };
   }
 
-  function showErrorBox(message) {
+  function showErrorBox(message, { refresh = false } = {}) {
     const anchorRect = suggestionHost?._quillAnchorRect || null;
     removeSuggestion();
     const { host, box } = createSuggestionShell(anchorRect);
@@ -65,6 +65,19 @@ const QuillSuggestionUI = (() => {
       if (!event.isTrusted) return;
       removeSuggestion();
     });
+    if (refresh) {
+      const refreshButton = document.createElement("button");
+      refreshButton.type = "button";
+      refreshButton.textContent = "↻ Refresh page";
+      refreshButton.style.cssText = secondaryButtonStyle("margin-top:10px;width:100%;");
+      refreshButton.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.isTrusted) return;
+        location.reload();
+      });
+      box.appendChild(refreshButton);
+    }
     box.appendChild(closeButton);
 
     suggestionHost = host;
