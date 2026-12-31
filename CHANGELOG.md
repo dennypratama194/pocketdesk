@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.3
+
+### Fixes
+
+- Fix and Rewrite change only the words that differ. Links, bold, images and paragraphs in the selection stay as they are, and no blank lines are added between paragraphs. In formatted text, Ctrl+Z takes back one piece at a time.
+- Fixes, snippets and underlines now work in editors that keep their own copy of the text: Lexical, Slate, CKEditor 5 and Draft.js. A snippet could leave its shortcut behind, an accepted underline could garble the word, and in Slate the screen showed the correction while the editor kept the old text.
+- Fixing a triple-clicked line no longer joins it to the next one.
+- A reply that Claude declines, or that breaks off, is reported as an error. Before, half a reply looked like a finished correction, and accepting it deleted the rest of the text.
+- Check as you type works through a long paste by itself, 20 paragraphs a minute, instead of stopping with an error.
+- Text that is already correct says "No changes needed".
+- Clearer message when there is no connection, and a button to the settings when no API key is saved.
+- Added and removed words are easier to read.
+
 ## 2.2.2
 
 ### Full-page screenshot

@@ -27,7 +27,7 @@ async function initialize() {
   ]);
 
   showSavedKey(savedKey);
-  showPanel("grammar");
+  showPanel(location.hash === "#settings" ? "settings" : "grammar");
   liveToggle.checked = syncSettings.liveCheck === true;
 
   const normalizedModel = QuillConfig.normalizeModel(syncSettings.model);

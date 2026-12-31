@@ -46,6 +46,48 @@ const PAGES = {
   "/tall": `<style>body{margin:0}div{height:2000px}</style>${Array.from({ length: 10 }, (_, index) =>
     `<div style="background:${["#ef0000", "#00ef00", "#0000ef"][index % 3]}"></div>`).join("")}`,
   "/fonts": `<a id="link" href="/textarea" style="font:italic 700 20px 'No Such Font', Courier, serif;color:rgb(20,196,122)">some link</a>`,
+  "/lines": `<textarea id="field" rows="4" cols="60">one has eror\ntwo is fine</textarea>`,
+  "/paragraphs": `<div id="field" contenteditable="true"><p>one has eror</p><p>two is fine</p></div>`,
+  "/formatted": `<div id="field" contenteditable="true"><p>please check <a href="https://quill.test/r">this reprot</a> and tell me if it have a <b>big</b> eror</p><p>thank you for you help</p></div>`,
+  // The real Lexical, with the commands its plain-text package registers.
+  "/lexical": `<div id="field" contenteditable="true"></div>
+    <script type="module">
+      import * as L from "/lexical.js";
+      const editor = L.createEditor({ onError(error) { throw error; } });
+      editor.setRootElement(field);
+      const command = (type, run) => editor.registerCommand(type, (payload) => {
+        payload.preventDefault?.();
+        editor.update(() => run(L.$getSelection(), payload));
+        return true;
+      }, L.COMMAND_PRIORITY_EDITOR);
+      command(L.CONTROLLED_TEXT_INSERTION_COMMAND, (selection, text) => selection.insertText(text.data ?? text));
+      command(L.PASTE_COMMAND, (selection, event) => selection.insertText(event.clipboardData.getData("text/plain")));
+      command(L.KEY_BACKSPACE_COMMAND, (selection) => selection.removeText());
+      command(L.SELECT_ALL_COMMAND, () => L.$selectAll());
+      editor.update(() => L.$getRoot().append(
+        L.$createParagraphNode().append(L.$createTextNode("She really go to the "), L.$createTextNode("big").toggleFormat("bold"), L.$createTextNode(" market")),
+        L.$createParagraphNode().append(L.$createTextNode("Bye"))));
+      window.ownText = () => editor.getEditorState().read(() => L.$getRoot().getTextContent());
+    </script>`,
+  // Like Slate: takes text only from "beforeinput", keeps its own copy and redraws later.
+  "/slate": `<div id="field" contenteditable="true" data-slate-editor="true"><p>one <b>have</b> eror</p><p>two have too</p></div>
+    <script>
+      window.ownText = () => window.own;
+      field.addEventListener("beforeinput", (event) => {
+        const [target] = event.getTargetRanges();
+        if (!target || !event.dataTransfer) return;
+        event.preventDefault();
+        setTimeout(() => {
+          const range = document.createRange();
+          range.setStart(target.startContainer, target.startOffset);
+          range.setEnd(target.endContainer, target.endOffset);
+          range.deleteContents();
+          range.insertNode(new Text(event.dataTransfer.getData("text/plain")));
+          field.normalize();
+          window.own = field.innerText;
+        }, 40);
+      });
+    </script>`,
   "/iframe": `<iframe id="frame" width="500" height="200" srcdoc="<textarea id='field'>this sentense has a eror</textarea>"></iframe>`,
 };
 
@@ -76,7 +118,13 @@ test.before(async () => {
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
-  await context.route("https://quill.test/**", (route) => {
+  // The worker can be reported a moment before its chrome.* functions exist.
+  for (let tries = 0; tries < 100 && !(await worker.evaluate(() => Boolean(globalThis.chrome?.tabs))); tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const lexical = path.join(path.dirname(require.resolve("lexical")), "Lexical.prod.js");
+  await context.route("https://quill.test/lexical.js", (route) => route.fulfill({ path: lexical, contentType: "text/javascript" }));
+  await context.route(/^https:\/\/quill\.test\/(?!lexical\.js)/, (route) => {
     const body = PAGES[new URL(route.request().url()).pathname] || "<p>missing</p>";
     return route.fulfill({ contentType: "text/html", body: `<!doctype html><body>${body}</body>` });
   });
@@ -91,19 +139,19 @@ test.after(async () => {
   if (extensionDir) await fs.rm(extensionDir, { recursive: true, force: true });
 });
 
-async function stubAnthropic(reply) {
-  await worker.evaluate(async (replyText) => {
+async function stubAnthropic(reply, stopReason = "end_turn") {
+  await worker.evaluate(async ({ replyText, stop }) => {
     await chrome.storage.local.set({ anthropicKey: "sk-ant-test-key-0000", requestBudget: null });
     self.__quillCalls = [];
     self.fetch = async (url, init) => {
       self.__quillCalls.push(JSON.parse(init.body));
       const events = [
         { type: "content_block_delta", delta: { type: "text_delta", text: replyText } },
-        { type: "message_delta", delta: { stop_reason: "end_turn" } },
+        { type: "message_delta", delta: { stop_reason: stop } },
       ].map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join("");
       return new Response(events, { status: 200, headers: { "content-type": "text/event-stream" } });
     };
-  }, reply);
+  }, { replyText: reply, stop: stopReason });
 }
 
 const apiCalls = () => worker.evaluate(() => self.__quillCalls.length);
@@ -134,10 +182,31 @@ async function clickPrimaryPill(page) {
   await page.mouse.click(box.x + 20, box.y + box.height / 2);
 }
 
+// Clicks Accept, or Close when the panel shows a message instead.
 async function clickAccept(page) {
-  await page.waitForTimeout(300);
-  const box = await (await waitForHost(page, "quill-suggestion-host")).boundingBox();
+  await finishedPanel(page);
+  const box = await page.locator("#quill-suggestion-host").boundingBox();
   await page.mouse.click(box.x + box.width * 0.25, box.y + box.height - 26);
+}
+
+// Waits until the request is over and returns the panel's text. Read through
+// DevTools, because nothing on the page can see into the panel.
+async function finishedPanel(page) {
+  const inside = (node) => [...(node.children || []), ...(node.shadowRoots || [])];
+  const find = (node) => (node.attributes?.includes("quill-suggestion-host") ? node : inside(node).map(find).find(Boolean));
+  const text = (node) => (node.nodeName === "STYLE" ? "" : (node.nodeValue || "") + inside(node).map(text).join(" "));
+  const session = await context.newCDPSession(page);
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    const { root } = await session.send("DOM.getDocument", { depth: -1, pierce: true });
+    const host = find(root);
+    if (host && /Accept|Close/.test(text(host))) {
+      await session.detach();
+      return text(host);
+    }
+    await page.waitForTimeout(50);
+  }
+  throw new Error("The request did not finish.");
 }
 
 test("loads the Pocketdesk favicon and palette on every extension page", async () => {
@@ -221,8 +290,7 @@ test("keyboard shortcut runs a fix and Enter accepts it", async () => {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     runCommand("quill-fix", tab);
   });
-  await waitForHost(page, "quill-suggestion-host");
-  await page.waitForTimeout(300);
+  await finishedPanel(page);
   assert.equal(await apiCalls(), 1);
 
   await page.keyboard.press("Enter");
@@ -257,6 +325,114 @@ test("refuses to replace text that changed while the model was working", async (
 
   assert.equal(await field.inputValue(), "something else entirely");
   await page.close();
+});
+
+test("a Fix keeps links, bold and paragraphs, and Ctrl+Z takes it back", async () => {
+  await stubAnthropic("please check this report and tell me if it has a big error\n\nthank you for your help");
+  const page = await openPage("formatted");
+  const field = page.locator("#field");
+  const original = await field.innerHTML();
+  await selectAllIn(field);
+  await clickPrimaryPill(page);
+  await clickAccept(page);
+  await page.waitForFunction(() => !document.getElementById("quill-suggestion-host"));
+  assert.equal(await field.innerHTML(), original
+    .replace("reprot", "report").replace("have", "has").replace("eror", "error").replace("for you ", "for your "));
+  for (let step = 0; step < 4; step += 1) await page.keyboard.press("ControlOrMeta+Z");
+  assert.equal(await field.innerText(), await page.evaluate((html) => {
+    document.getElementById("field").innerHTML = html;
+    return document.getElementById("field").innerText;
+  }, original));
+});
+
+for (const name of ["lines", "paragraphs"]) {
+  test(`fixing a triple-clicked line does not join it to the next one (${name})`, async () => {
+    await stubAnthropic("one has an error");
+    const page = await openPage(name);
+    const field = page.locator("#field");
+    await (name === "lines" ? field : field.locator("p").first()).click({ clickCount: 3, position: { x: 30, y: 10 } });
+    await clickPrimaryPill(page);
+    await clickAccept(page);
+    const text = await field.evaluate((element) => element.value ?? element.innerText);
+    assert.equal(text.replace(/\n+/g, "\n").trim(), "one has an error\ntwo is fine");
+    assert.match(await worker.evaluate(() => self.__quillCalls[0].messages[0].content), /<text>\none has eror\n<\/text>/);
+  });
+}
+
+test("a declined or interrupted reply is never offered as a correction", async () => {
+  for (const [stop, message] of [["refusal", /declined/], [null, /cut off/], ["max_tokens", /cut off/]]) {
+    await stubAnthropic("this sentence", stop);
+    const page = await openPage("textarea");
+    await selectAllIn(page.locator("#field"));
+    await clickPrimaryPill(page);
+    assert.match(await finishedPanel(page), message);
+    await clickAccept(page);
+    assert.equal(await page.locator("#field").inputValue(), "this sentense has a eror");
+    await page.close();
+  }
+});
+
+test("explains correct text, a lost connection and a missing key", async () => {
+  const page = await openPage("textarea");
+  const run = async () => {
+    await selectAllIn(page.locator("#field"));
+    await clickPrimaryPill(page);
+    return finishedPanel(page);
+  };
+  await stubAnthropic("this sentense has a eror");
+  assert.match(await run(), /No changes needed/);
+
+  await worker.evaluate(() => { self.fetch = () => Promise.reject(new TypeError("Failed to fetch")); });
+  assert.match(await run(), /internet connection/);
+
+  await worker.evaluate(() => chrome.storage.local.remove("anthropicKey"));
+  assert.match(await run(), /API key/);
+  const box = await page.locator("#quill-suggestion-host").boundingBox();
+  const [settings] = await Promise.all([context.waitForEvent("page"), page.mouse.click(box.x + box.width / 2, box.y + box.height - 70)]);
+  await settings.waitForFunction(() => document.getElementById("settingsPanel")?.hidden === false);
+});
+
+test("Fix, snippets and underlines edit at the right place in Lexical", async () => {
+  await worker.evaluate(() => chrome.storage.sync.set({ "snippet:/lex": "nice to meet you" }));
+  await stubAnthropic("She goes to the bigger market\n\nBye");
+  const page = await openPage("lexical");
+  const field = page.locator("#field");
+  // Lexical's own copy is what an app sends, so it has to match the screen.
+  const texts = () => page.evaluate(() => [document.getElementById("field").innerText, window.ownText()].map((text) => text.replace(/\s+/g, " ").trim()));
+
+  await selectAllIn(field);
+  await clickPrimaryPill(page);
+  await clickAccept(page);
+  await page.waitForFunction(() => !document.getElementById("quill-suggestion-host"));
+  assert.deepEqual(await texts(), Array(2).fill("She goes to the bigger market Bye"));
+  assert.equal(await field.locator("strong").innerText(), "bigger");
+
+  await page.keyboard.type(" /lex", { delay: 20 });
+  await page.waitForTimeout(300);
+  assert.deepEqual(await texts(), Array(2).fill("She goes to the bigger market Bye nice to meet you"));
+
+  await stubAnthropic("Bye nice to meet you this sentence");
+  await worker.evaluate(() => Promise.all([chrome.storage.sync.set({ liveCheck: true }), chrome.storage.local.set({ liveBudget: null })]));
+  await page.keyboard.type(" this sentense", { delay: 20 });
+  await page.waitForTimeout(2500);
+  const [mark] = await underlines();
+  await page.mouse.click(mark.x + mark.width / 2, mark.y - 6);
+  const box = await (await waitForHost(page, "quill-live-popover")).boundingBox();
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height - 24);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await texts(), Array(2).fill("She goes to the bigger market Bye nice to meet you this sentence"));
+  await worker.evaluate(() => chrome.storage.sync.set({ liveCheck: false }));
+});
+
+test("a Fix reaches an editor that keeps its own copy of the text", async () => {
+  await stubAnthropic("one has error\n\ntwo has too");
+  const page = await openPage("slate");
+  await selectAllIn(page.locator("#field"));
+  await clickPrimaryPill(page);
+  await clickAccept(page);
+  await page.waitForFunction(() => !document.getElementById("quill-suggestion-host"));
+  assert.equal(await page.evaluate(() => window.ownText()), "one has error\n\ntwo has too");
+  assert.equal(await page.locator("#field b").innerText(), "has");
 });
 
 test("works inside iframes", async () => {
@@ -711,4 +887,25 @@ test("checks every paragraph pasted into an editor that writes its own DOM", asy
   assert.ok((await underlines()).length >= 2);
   await worker.evaluate(() => chrome.storage.sync.set({ liveCheck: false }));
   await page.close();
+});
+
+test("the rest of a long paste is checked once the per-minute limit allows it", async () => {
+  await stubAnthropic("this sentence has a error");
+  await worker.evaluate(() => Promise.all([
+    chrome.storage.sync.set({ liveCheck: true }),
+    // 19 of the 20 requests are used up, and free again in about four seconds.
+    chrome.storage.local.set({ liveBudget: { minute: Array(19).fill(Date.now() - 56000) } }),
+  ]));
+  const page = await openPage("textarea");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "https://quill.test" });
+  await page.evaluate(() => navigator.clipboard.writeText("this sentense has a error\n".repeat(3).split("\n").map((line, index) => line && `${line} ${index}`).join("\n")));
+  await selectAllIn(page.locator("#field"));
+  await page.keyboard.press("ControlOrMeta+v");
+  await page.waitForTimeout(2300);
+  assert.equal(await apiCalls(), 1);
+  assert.equal(await page.locator("#quill-suggestion-host").count(), 0, "waiting is not an error");
+  await page.waitForTimeout(4500);
+  assert.equal(await apiCalls(), 3);
+  assert.equal((await underlines()).length >= 3, true);
+  await worker.evaluate(() => chrome.storage.sync.set({ liveCheck: false }));
 });

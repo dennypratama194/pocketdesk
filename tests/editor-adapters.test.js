@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   isTextInput,
   createSelectionSnapshot,
+  trimSnapshot,
   isSnapshotFresh,
   buildReplacementValue,
 } = require("../editor-adapters.js");
@@ -28,6 +29,13 @@ test("input selection snapshot detects stale text", () => {
 
   element.value = "hello there";
   assert.equal(isSnapshotFresh(snapshot), false);
+});
+
+test("whitespace at the edges of a selection is left out of the replacement", () => {
+  const element = { tagName: "TEXTAREA", isContentEditable: false, selectionStart: 3, selectionEnd: 16, value: "one\n two words \nthree", isConnected: true };
+  const snapshot = trimSnapshot(createSelectionSnapshot(element, "\n two words \n", null));
+  assert.deepEqual([snapshot.originalText, snapshot.start, snapshot.end], ["two words", 5, 14]);
+  assert.equal(isSnapshotFresh(snapshot), true);
 });
 
 test("replacement calculation only replaces the selected range", () => {

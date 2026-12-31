@@ -13,7 +13,8 @@ test("allows requests until the per-minute limit, then recovers after a minute",
   const blocked = consume(result.state, noon + 2000, limits);
   assert.equal(blocked.ok, false);
   assert.match(blocked.reason, /per minute/);
-  assert.equal(consume(blocked.state, noon + 61_000, limits).ok, true);
+  assert.equal(blocked.retryAfterMs, 58_000);
+  assert.equal(consume(blocked.state, noon + 2000 + blocked.retryAfterMs, limits).ok, true);
 });
 
 test("enforces the daily cap and resets on a new day", () => {
@@ -22,6 +23,7 @@ test("enforces the daily cap and resets on a new day", () => {
   const blocked = consume(state, noon + 10 * 61_000, limits);
   assert.equal(blocked.ok, false);
   assert.match(blocked.reason, /daily limit/);
+  assert.equal(blocked.retryAfterMs, undefined);
   assert.equal(consume(blocked.state, noon + 24 * 3600_000, limits).ok, true);
 });
 

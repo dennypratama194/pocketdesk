@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { escapeHTML, buildDiffHTML, buildHunks, tokenizeForDiff } = require("../diff.js");
+const { escapeHTML, buildDiffHTML, buildEdits, buildHunks, tokenizeForDiff } = require("../diff.js");
 
 test("escapeHTML escapes markup-sensitive characters", () => {
   assert.equal(
@@ -40,4 +40,21 @@ test("buildHunks gives separate corrections that rebuild the refined text", () =
     assert.ok(hunks.every((h) => h.end > h.start && h.replacement), "every hunk can be underlined");
   }
   assert.deepEqual(buildHunks("same text here", "same text here"), []);
+});
+
+test("buildEdits rebuilds the refined text exactly and leaves every kept word out", () => {
+  for (const [original, refined] of [
+    ["Check teh reprot pleas", "Check the report please"],
+    ["She went store , yesterday", "She went to the store yesterday."],
+    ["two  spaces\nand a line", "Two spaces\n\nand a line"],
+    ["so it works 😀", "It works 😃"],
+    ["one", "two three"],
+  ]) {
+    const edits = buildEdits(original, refined);
+    const rebuilt = [...edits].reverse().reduce((text, e) => text.slice(0, e.start) + e.replacement + text.slice(e.end), original);
+    assert.equal(rebuilt, refined);
+    assert.ok(edits.every((e) => !/^[\uDC00-\uDFFF]/.test(e.replacement)), "no emoji is cut in half");
+  }
+  assert.deepEqual(buildEdits("I has a apple today", "I have a apple today"), [{ start: 4, end: 5, replacement: "ve" }]);
+  assert.deepEqual(buildEdits("same text", "same text"), []);
 });

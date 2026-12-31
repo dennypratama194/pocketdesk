@@ -30,6 +30,11 @@ chrome.commands.onCommand.addListener((command, tab) => {
   runCommand(command, tab);
 });
 
+// Pages can't open the popup, so its settings open in a tab.
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type === "quill-open-settings") chrome.tabs.create({ url: chrome.runtime.getURL("popup.html#settings") });
+});
+
 // Keyboard shortcuts run on whatever text is selected in the focused frame.
 // Every frame receives the message; only the one holding focus acts on it.
 function runCommand(command, tab) {
@@ -132,7 +137,7 @@ async function handleGrammarRequest(port, message) {
     safePost(port, {
       type: "error",
       requestId,
-      message: "No API key found. Open Pocketdesk and save your Anthropic key first.",
+      message: "Add your Anthropic API key in Pocketdesk's settings first.",
       code: "missing_key",
     });
     return;
@@ -140,7 +145,7 @@ async function handleGrammarRequest(port, message) {
 
   const budget = await consumeBudget(message.live === true);
   if (!budget.ok) {
-    safePost(port, { type: "error", requestId, message: budget.reason, code: "budget" });
+    safePost(port, { type: "error", requestId, message: budget.reason, code: "budget", retryAfterMs: budget.retryAfterMs });
     return;
   }
 
@@ -294,6 +299,9 @@ async function callAnthropic({ apiKey, model, mode, text, signal, onChunk }) {
   if (stopReason === "max_tokens") {
     throw new Error("The result was cut off because the selection is too long. Try a shorter selection.");
   }
+  // Half a reply looks finished, and accepting it would delete the rest of the text.
+  if (stopReason === "refusal") throw new Error("Claude declined to edit this text.");
+  if (stopReason !== "end_turn") throw new Error("The reply was cut off. Please try again.");
 
   refined = QuillPrompts.stripTextTags(refined).trim();
   if (!refined) throw new Error("Anthropic returned an empty response. Please try again.");
@@ -354,6 +362,9 @@ function friendlyError(error) {
   if (status === 403) return "Anthropic refused this request. Check your API account permissions.";
   if (status === 429) return "Anthropic is rate limiting requests. Please try again shortly.";
   if (status >= 500) return "Anthropic is temporarily unavailable. Please try again.";
+  if (/^(Failed to fetch|network error)$/i.test(error?.message)) {
+    return "Couldn't reach Anthropic. Check your internet connection and try again.";
+  }
   return error?.message || "Something went wrong while contacting Anthropic.";
 }
 

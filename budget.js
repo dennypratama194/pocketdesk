@@ -11,7 +11,8 @@
   }
 
   // Pure check so it can be unit tested. `state` is { minute: number[], day, dayCount }.
-  // Returns the next state and, when the request is refused, a user-facing reason.
+  // Returns the next state and, when the request is refused, a user-facing reason
+  // and, for the per-minute limit, how long until the next one is allowed.
   function consume(state, now, limits) {
     const minute = (Array.isArray(state?.minute) ? state.minute : []).filter((t) => now - t < MINUTE_MS);
     const today = dayKey(now);
@@ -21,6 +22,7 @@
       return {
         ok: false,
         reason: `Pocketdesk is limited to ${limits.perMinute} requests per minute. Wait a moment and try again.`,
+        retryAfterMs: MINUTE_MS - (now - minute[0]),
         state: { minute, day: today, dayCount },
       };
     }

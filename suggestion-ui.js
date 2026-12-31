@@ -44,39 +44,54 @@ const QuillSuggestionUI = (() => {
     return { preview };
   }
 
-  function showErrorBox(message, { refresh = false } = {}) {
+  // What the user can do about an error, by its code.
+  const ERROR_ACTIONS = {
+    "context-lost": ["↻ Refresh page", () => location.reload()],
+    missing_key: ["Open settings", () => chrome.runtime.sendMessage({ type: "quill-open-settings" })],
+  };
+
+  function showErrorBox(message, code) {
+    showMessageBox(`❌ ${message}`, "color:var(--pd-error);border-color:var(--pd-error-border);", ERROR_ACTIONS[code]);
+  }
+
+  function showNoChangesBox() {
+    showMessageBox("✓ No changes needed.");
+  }
+
+  function showMessageBox(message, style = "", action = null) {
     const anchorRect = suggestionHost?._quillAnchorRect || null;
     removeSuggestion();
     const { host, box } = createSuggestionShell(anchorRect);
     box.appendChild(makeLabel());
 
     const text = document.createElement("div");
-    text.style.cssText = "color:var(--pd-error);font-size:13px;";
-    text.textContent = `❌ ${message}`;
+    text.style.cssText = `font-size:13px;${style}`;
+    text.textContent = message;
     box.appendChild(text);
 
     const closeButton = document.createElement("button");
     closeButton.type = "button";
     closeButton.textContent = "✕ Close";
-    closeButton.style.cssText = secondaryButtonStyle("margin-top:10px;width:100%;color:var(--pd-error);border-color:var(--pd-error-border);");
+    closeButton.style.cssText = secondaryButtonStyle(`margin-top:10px;width:100%;${style}`);
     closeButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (!event.isTrusted) return;
       removeSuggestion();
     });
-    if (refresh) {
-      const refreshButton = document.createElement("button");
-      refreshButton.type = "button";
-      refreshButton.textContent = "↻ Refresh page";
-      refreshButton.style.cssText = secondaryButtonStyle("margin-top:10px;width:100%;");
-      refreshButton.addEventListener("click", (event) => {
+    if (action) {
+      const [label, run] = action;
+      const actionButton = document.createElement("button");
+      actionButton.type = "button";
+      actionButton.textContent = label;
+      actionButton.style.cssText = secondaryButtonStyle("margin-top:10px;width:100%;");
+      actionButton.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
         if (!event.isTrusted) return;
-        location.reload();
+        run();
       });
-      box.appendChild(refreshButton);
+      box.appendChild(actionButton);
     }
     box.appendChild(closeButton);
 
@@ -121,12 +136,13 @@ const QuillSuggestionUI = (() => {
       event.stopPropagation();
       event.preventDefault();
     });
-    acceptButton.addEventListener("click", (event) => {
+    acceptButton.addEventListener("click", async (event) => {
       event.stopPropagation();
       event.preventDefault();
       if (!event.isTrusted) return;
+      acceptButton.disabled = true;
       // onAccept shows an error box itself when the replacement is refused.
-      if (onAccept() !== false) removeSuggestion();
+      if (await onAccept() !== false) removeSuggestion();
     });
 
     const dismissButton = document.createElement("button");
@@ -207,9 +223,10 @@ const QuillSuggestionUI = (() => {
 
   function baseResetStyle() {
     const style = document.createElement("style");
-    // The one place the on-page panels' colors are defined.
+    // The one place the on-page panels' colors are defined. Text needs 4.5:1 even
+    // over a white page, which shows through the surface.
     style.textContent = `
-      :host{--pd-surface:rgba(28,28,32,.9);--pd-border:rgba(255,255,255,.14);--pd-highlight:rgba(255,255,255,.12);--pd-well:rgba(255,255,255,.07);--pd-pill-border:rgba(255,255,255,.3);--pd-error-border:rgba(255,150,158,.4);--pd-shadow:rgba(0,0,0,.4);--pd-added-bg:rgba(20,196,122,0.18);--pd-accent:#f2f2f2;--pd-text:#ededed;--pd-muted:#ababab;--pd-on-accent:#121212;--pd-error:#ff969e;--pd-faint:#7d8590;--pd-added:#14c47a;--pd-mark:#ff5a67}
+      :host{--pd-surface:rgba(28,28,32,.9);--pd-border:rgba(255,255,255,.14);--pd-highlight:rgba(255,255,255,.12);--pd-well:rgba(255,255,255,.07);--pd-pill-border:rgba(255,255,255,.3);--pd-error-border:rgba(255,150,158,.4);--pd-shadow:rgba(0,0,0,.4);--pd-added-bg:rgba(20,196,122,0.18);--pd-accent:#f2f2f2;--pd-text:#ededed;--pd-muted:#ababab;--pd-on-accent:#121212;--pd-error:#ff969e;--pd-faint:#adb4bd;--pd-added:#4ae3a0;--pd-mark:#ff5a67}
       *,*::before,*::after{box-sizing:border-box}
       button{font-family:inherit}
       button:focus-visible{outline:2px solid var(--pd-text);outline-offset:2px}
@@ -257,6 +274,7 @@ const QuillSuggestionUI = (() => {
   return Object.freeze({
     showLoadingBox,
     showErrorBox,
+    showNoChangesBox,
     showSuggestionBox,
     removeSuggestion,
     createShadowHost,

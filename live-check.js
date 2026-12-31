@@ -22,7 +22,8 @@ const QuillLiveCheck = (() => {
     let typingTimer = null;
     let refreshTimer = null;
     let busy = false;
-    let pausedUntil = 0;
+    let pausedUntil = 0; // after an error
+    let nextCheckAt = 0; // when the per-minute limit allows the next request
     let lastError = "";
     let overlay = null;
     let popover = null;
@@ -52,9 +53,13 @@ const QuillLiveCheck = (() => {
       if (!existing.has(element)) existing.set(element, new Set(paragraphs(readField(element).text)));
       field = element;
       closePopover();
-      clearTimeout(typingTimer);
-      typingTimer = setTimeout(check, PAUSE_MS);
+      scheduleCheck();
       if (event.type === "input") draw();
+    }
+
+    function scheduleCheck() {
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(check, Math.max(PAUSE_MS, nextCheckAt - Date.now()));
     }
 
     document.addEventListener("click", (event) => {
@@ -148,31 +153,33 @@ const QuillLiveCheck = (() => {
       if (!queue.length) return draw();
 
       busy = true;
-      try {
-        await Promise.all(queue.map(async (paragraph) => {
-          remember(paragraph, QuillDiff.buildHunks(paragraph, await send(paragraph)));
-        }));
-        lastError = "";
-      } catch (error) {
-        // Orphaned by an extension reload: retrying can never work. Stay quiet;
-        // the next manual Fix explains it and offers a refresh.
-        if (error.code === "context-lost") {
-          pausedUntil = Infinity;
-          busy = false;
-          return;
-        }
+      // Waits for every reply, because the limit can be reached halfway through.
+      const results = await Promise.allSettled(queue.map(async (paragraph) => {
+        remember(paragraph, QuillDiff.buildHunks(paragraph, await send(paragraph)));
+      }));
+      busy = false;
+      const error = results.find((result) => result.status === "rejected")?.reason;
+      // Orphaned by an extension reload: retrying can never work. Stay quiet;
+      // the next manual Fix explains it and offers a refresh.
+      if (error?.code === "context-lost") {
+        pausedUntil = Infinity;
+        return;
+      }
+      if (error?.retryAfterMs) {
+        // A long paste: the rest follows by itself, so there is nothing to report.
+        nextCheckAt = Date.now() + error.retryAfterMs;
+      } else if (error) {
         pausedUntil = Date.now() + RETRY_AFTER_ERROR_MS;
         // Say it once; repeating it after every pause would get in the way of typing.
         // Never replace a Fix or Rewrite suggestion the user is reading.
-        if (error.message !== lastError && !QuillSuggestionUI.isOpen()) QuillSuggestionUI.showErrorBox(error.message);
+        if (error.message !== lastError && !QuillSuggestionUI.isOpen()) QuillSuggestionUI.showErrorBox(error.message, error.code);
         lastError = error.message;
-      } finally {
-        busy = false;
+      } else {
+        lastError = "";
       }
       draw();
       // The text may have changed while the model was working.
-      clearTimeout(typingTimer);
-      typingTimer = setTimeout(check, PAUSE_MS);
+      scheduleCheck();
     }
 
     function remember(paragraph, hunks) {

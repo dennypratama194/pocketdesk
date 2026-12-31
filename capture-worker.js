@@ -4,11 +4,13 @@ const captureResultLifetime = 60000;
 let capturing = false;
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message?.type === "quill-capture" && sender.url === chrome.runtime.getURL("popup.html")) {
+  // The popup's settings can also be open in a tab, as popup.html#settings.
+  const fromPopup = sender.url?.split("#")[0] === chrome.runtime.getURL("popup.html");
+  if (message?.type === "quill-capture" && fromPopup) {
     captureFullPage(message.tabId).then(() => reply({}), (error) => reply({ error: error.message }));
     return true;
   }
-  if (message?.type === "quill-fonts" && sender.url === chrome.runtime.getURL("popup.html")) {
+  if (message?.type === "quill-fonts" && fromPopup) {
     startFontInspector(message.tabId).then(() => reply({}), (error) => reply({ error: error.message }));
     return true;
   }

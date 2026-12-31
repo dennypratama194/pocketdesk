@@ -10,7 +10,7 @@ If private vulnerability reporting is not available, open a public issue request
 
 ## Security and privacy considerations
 
-Pocketdesk is a local Chrome extension that sends **only text selected and submitted by the user** to Anthropic's API. API credentials are stored in Chrome's local extension storage and used by its background worker.
+Pocketdesk is a local Chrome extension. It sends Anthropic's API **only the text you select and choose to fix or rewrite**. If you turn on **Underline mistakes as I type** (off by default), it also sends the paragraphs you type or paste when you pause. API credentials are stored in Chrome's local extension storage and used by its background worker.
 
 Using a personal API key can incur usage charges. Keep your API key private and configure billing controls in your Anthropic account.
 

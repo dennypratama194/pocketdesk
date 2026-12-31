@@ -294,7 +294,7 @@ async function checkGrammar(snapshot, mode = DEFAULT_MODE, { anchorRect = null, 
   QuillSuggestionUI.setReturnFocus(fromKeyboard ? snapshot.element : null);
 
   if (!chrome?.runtime?.connect) {
-    QuillSuggestionUI.showErrorBox(CONTEXT_LOST_MESSAGE, { refresh: true });
+    QuillSuggestionUI.showErrorBox(CONTEXT_LOST_MESSAGE, "context-lost");
     return;
   }
 
@@ -303,11 +303,12 @@ async function checkGrammar(snapshot, mode = DEFAULT_MODE, { anchorRect = null, 
     return;
   }
 
-  const text = snapshot.originalText;
-  if (text.length > MAX_SELECTION_CHARS) {
+  if (snapshot.originalText.length > MAX_SELECTION_CHARS) {
     QuillSuggestionUI.showErrorBox(`Selection is too long. Please keep it under ${MAX_SELECTION_CHARS.toLocaleString()} characters.`);
     return;
   }
+  snapshot = QuillEditors.trimSnapshot(snapshot);
+  const text = snapshot.originalText;
 
   let streamingText = "";
   const loading = QuillSuggestionUI.showLoadingBox(mode, () => {
@@ -329,10 +330,19 @@ async function checkGrammar(snapshot, mode = DEFAULT_MODE, { anchorRect = null, 
     });
 
     const refined = await activeRequest.promise;
-    QuillSuggestionUI.showSuggestionBox(text, refined, () => {
-      const result = QuillEditors.applyRefinedText(snapshot, refined);
+    // Editors store some spaces as non-breaking; the reply has ordinary ones.
+    if (refined.replace(/\u00a0/g, " ") === text.replace(/\u00a0/g, " ")) {
+      QuillSuggestionUI.showNoChangesBox();
+      return;
+    }
+    QuillSuggestionUI.showSuggestionBox(text, refined, async () => {
+      const result = await QuillEditors.applySuggestion(snapshot, refined);
       if (!result.ok && result.reason === "stale") {
         QuillSuggestionUI.showErrorBox("The text changed while Pocketdesk was working. Nothing was replaced. Select the text again.");
+        return false;
+      }
+      if (result.reason === "partial") {
+        QuillSuggestionUI.showErrorBox("This editor accepted only some of the changes. Check your text, or undo them.");
         return false;
       }
       if (!result.ok) {
@@ -347,7 +357,7 @@ async function checkGrammar(snapshot, mode = DEFAULT_MODE, { anchorRect = null, 
     if (error?.code === "cancelled") {
       QuillSuggestionUI.removeSuggestion();
     } else {
-      QuillSuggestionUI.showErrorBox(error?.message || "Something went wrong. Please try again.", { refresh: error?.code === "context-lost" });
+      QuillSuggestionUI.showErrorBox(error?.message || "Something went wrong. Please try again.", error?.code);
     }
   } finally {
     activeRequest = null;
@@ -409,6 +419,7 @@ function createApiRequest({ text, mode, model, live = false, onChunk }) {
         settled = true;
         const error = new Error(message.message || "Anthropic request failed.");
         error.code = message.code || "api_error";
+        error.retryAfterMs = message.retryAfterMs;
         reject(error);
         safeDisconnect(port);
       }

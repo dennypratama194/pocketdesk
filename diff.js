@@ -4,7 +4,7 @@
   root.QuillDiff = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const DIFF_ADDED_STYLE = "background:var(--pd-added-bg);color:var(--pd-added);border-radius:3px;padding:0 2px;font-weight:700;";
-  const DIFF_DELETED_STYLE = "color:var(--pd-faint);text-decoration:line-through;opacity:0.8;";
+  const DIFF_DELETED_STYLE = "color:var(--pd-faint);text-decoration:line-through;";
   const MAX_LCS_CELLS = 4_000_000;
 
   function escapeHTML(str) {
@@ -120,6 +120,66 @@
       .filter((h) => !(String(original).slice(h.start, h.end) + h.replacement).includes("\n"));
   }
 
+  // The smallest edits that turn `original` into `refined`, as character ranges in
+  // `original`. Unlike hunks they include whitespace, and never cover a word that
+  // stays. Null when the texts are too long to compare.
+  function buildEdits(original, refined) {
+    const a = tokenizeWithSpacing(original);
+    const b = tokenizeWithSpacing(refined);
+    if (a.length * b.length > MAX_LCS_CELLS) return null;
+    const lcs = buildLcs(a.map((t) => t.value), b.map((t) => t.value));
+
+    const edits = [];
+    const same = (x, y) => x === y && !/[\uD800-\uDFFF]/.test(x); // never cuts an emoji in half
+    const compare = (start, end, from, to) => {
+      while (start < end && from < to && same(original[start], refined[from])) {
+        start += 1;
+        from += 1;
+      }
+      while (start < end && from < to && same(original[end - 1], refined[to - 1])) {
+        end -= 1;
+        to -= 1;
+      }
+      const replacement = refined.slice(from, to);
+      if (original.slice(start, end) !== replacement) edits.push({ start, end, replacement });
+    };
+    let aEnd = 0;
+    let bEnd = 0;
+    const pair = (before, after) => {
+      compare(aEnd, before.start, bEnd, after.start);
+      compare(before.start, before.end, after.start, after.end);
+      aEnd = before.end;
+      bEnd = after.end;
+    };
+
+    let i = 0;
+    let j = 0;
+    let i0 = 0;
+    let j0 = 0;
+    // Neighbouring changed words are matched one to one when their number is
+    // equal, so each keeps its own formatting.
+    const pairChanged = () => {
+      if (i - i0 === j - j0) while (i0 < i) pair(a[i0++], b[j0++]);
+    };
+    while (i < a.length && j < b.length) {
+      if (a[i].value === b[j].value) {
+        pairChanged();
+        pair(a[i], b[j]);
+        i0 = i += 1;
+        j0 = j += 1;
+      } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+        i += 1;
+      } else {
+        j += 1;
+      }
+    }
+    i = a.length;
+    j = b.length;
+    pairChanged();
+    compare(aEnd, original.length, bEnd, refined.length);
+    return edits;
+  }
+
   function buildDiffHTML(original, refined) {
     const aTokens = tokenizeWithSpacing(original);
     const bTokens = tokenizeWithSpacing(refined);
@@ -177,6 +237,7 @@
     escapeHTML,
     tokenizeForDiff,
     buildDiffHTML,
+    buildEdits,
     buildHunks,
   });
 });
