@@ -19,15 +19,12 @@ let budgetQueue = Promise.resolve();
 // migration below needs to run only when the extension or browser starts.
 lockDownLocalStorage();
 
-chrome.runtime.onInstalled.addListener(() => {
+function onExtensionStart() {
   lockDownLocalStorage();
   QuillKeyStore.migrateLegacyKey().catch(() => {});
-});
-
-chrome.runtime.onStartup.addListener(() => {
-  lockDownLocalStorage();
-  QuillKeyStore.migrateLegacyKey().catch(() => {});
-});
+}
+chrome.runtime.onInstalled.addListener(onExtensionStart);
+chrome.runtime.onStartup.addListener(onExtensionStart);
 
 chrome.commands.onCommand.addListener((command, tab) => {
   runCommand(command, tab);

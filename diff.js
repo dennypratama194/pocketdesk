@@ -3,8 +3,8 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   root.QuillDiff = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const DIFF_ADDED_STYLE = "background:rgba(20,196,122,0.18);color:#14c47a;border-radius:3px;padding:0 2px;font-weight:700;";
-  const DIFF_DELETED_STYLE = "color:#7d8590;text-decoration:line-through;opacity:0.8;";
+  const DIFF_ADDED_STYLE = "background:var(--pd-added-bg);color:var(--pd-added);border-radius:3px;padding:0 2px;font-weight:700;";
+  const DIFF_DELETED_STYLE = "color:var(--pd-faint);text-decoration:line-through;opacity:0.8;";
   const MAX_LCS_CELLS = 4_000_000;
 
   function escapeHTML(str) {

@@ -36,6 +36,6 @@
     return { ok: true, state: { minute: [...minute, now], day: today, dayCount: dayCount + 1 } };
   }
 
-  return Object.freeze({ consume, dayKey });
+  return Object.freeze({ consume });
 });
 

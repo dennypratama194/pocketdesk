@@ -239,15 +239,15 @@ function makePill(label, mode, primary) {
   button.setAttribute("aria-label", mode === "rewrite" ? "Rewrite selected text" : "Fix grammar in selected text");
   button.style.cssText = primary
     ? `
-      appearance:none;border:0;background:#f2f2f2;color:#121212;
+      appearance:none;border:0;background:var(--pd-accent);color:var(--pd-on-accent);
       padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;
-      cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.4);white-space:nowrap;
+      cursor:pointer;box-shadow:0 2px 12px var(--pd-shadow);white-space:nowrap;
     `
     : `
-      appearance:none;background:rgba(28,28,32,.9);backdrop-filter:blur(24px) saturate(180%);color:#f2f2f2;
+      appearance:none;background:var(--pd-surface);backdrop-filter:blur(24px) saturate(180%);color:var(--pd-accent);
       padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;
-      cursor:pointer;border:1px solid rgba(255,255,255,.3);
-      box-shadow:0 2px 12px rgba(0,0,0,.4);white-space:nowrap;
+      cursor:pointer;border:1px solid var(--pd-pill-border);
+      box-shadow:0 2px 12px var(--pd-shadow);white-space:nowrap;
     `;
 
   // mousedown is cancelled so the editor keeps its selection; the action runs on

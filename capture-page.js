@@ -1,6 +1,6 @@
 // Page-side scrolling and temporary styles for a single capture.
 (function () {
-  const MAX_IMAGE_HEIGHT = 32000;
+  const MAX_IMAGE_HEIGHT = 50000;
   const MAX_WARMUP_MS = 10000;
   const IDLE_TIMEOUT_MS = 20000;
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

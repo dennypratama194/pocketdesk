@@ -8,7 +8,7 @@ const QuillSuggestionUI = (() => {
     box.appendChild(makeLabel());
 
     const message = document.createElement("div");
-    message.style.cssText = "color:#ededed;font-size:13px;display:flex;align-items:center;";
+    message.style.cssText = "color:var(--pd-text);font-size:13px;display:flex;align-items:center;";
 
     const text = document.createElement("span");
     text.textContent = mode === "rewrite" ? "✨ Rewriting your text" : "✨ Checking your grammar";
@@ -22,7 +22,7 @@ const QuillSuggestionUI = (() => {
 
     const preview = document.createElement("div");
     preview.style.cssText = `
-      display:none;background:rgba(255,255,255,.07);border-radius:10px;padding:10px;margin-top:10px;
+      display:none;background:var(--pd-well);border-radius:10px;padding:10px;margin-top:10px;
       line-height:1.7;font-size:13px;white-space:pre-wrap;max-height:180px;overflow-y:auto;
     `;
     box.appendChild(preview);
@@ -51,14 +51,14 @@ const QuillSuggestionUI = (() => {
     box.appendChild(makeLabel());
 
     const text = document.createElement("div");
-    text.style.cssText = "color:#ff969e;font-size:13px;";
+    text.style.cssText = "color:var(--pd-error);font-size:13px;";
     text.textContent = `❌ ${message}`;
     box.appendChild(text);
 
     const closeButton = document.createElement("button");
     closeButton.type = "button";
     closeButton.textContent = "✕ Close";
-    closeButton.style.cssText = secondaryButtonStyle("margin-top:10px;width:100%;color:#ff969e;border-color:rgba(255,150,158,.4);");
+    closeButton.style.cssText = secondaryButtonStyle("margin-top:10px;width:100%;color:var(--pd-error);border-color:var(--pd-error-border);");
     closeButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -91,7 +91,7 @@ const QuillSuggestionUI = (() => {
 
     const diffLabel = document.createElement("div");
     diffLabel.style.cssText = `
-      font-size:10px;color:#ababab;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;
+      font-size:10px;color:var(--pd-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;
     `;
     diffLabel.textContent = mode === "rewrite"
       ? "Rewritten (green = added · struck = removed)"
@@ -100,7 +100,7 @@ const QuillSuggestionUI = (() => {
 
     const diff = document.createElement("div");
     diff.style.cssText = `
-      background:rgba(255,255,255,.07);border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.7;
+      background:var(--pd-well);border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.7;
       font-size:13px;max-height:min(45vh,400px);overflow-y:auto;overscroll-behavior:contain;
     `;
     diff.innerHTML = QuillDiff.buildDiffHTML(original, refined);
@@ -113,7 +113,7 @@ const QuillSuggestionUI = (() => {
     acceptButton.type = "button";
     acceptButton.textContent = "✅ Accept";
     acceptButton.style.cssText = `
-      appearance:none;background:#f2f2f2;color:#121212;border:0;border-radius:9px;
+      appearance:none;background:var(--pd-accent);color:var(--pd-on-accent);border:0;border-radius:9px;
       padding:6px 14px;cursor:pointer;font-weight:700;font-size:12px;flex:1;
     `;
 
@@ -185,9 +185,9 @@ const QuillSuggestionUI = (() => {
 
     const box = document.createElement("div");
     box.style.cssText = `
-      box-sizing:border-box;background:rgba(28,28,32,.9);backdrop-filter:blur(24px) saturate(180%);color:#ededed;border:1px solid rgba(255,255,255,.14);
+      box-sizing:border-box;background:var(--pd-surface);backdrop-filter:blur(24px) saturate(180%);color:var(--pd-text);border:1px solid var(--pd-border);
       border-radius:16px;padding:14px 16px;font-size:13px;width:100%;max-height:${placement.maxHeight}px;
-      overflow-y:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.4);
+      overflow-y:auto;box-shadow:inset 0 1px 0 var(--pd-highlight),0 12px 40px var(--pd-shadow);
       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;line-height:1.6;
     `;
 
@@ -207,10 +207,12 @@ const QuillSuggestionUI = (() => {
 
   function baseResetStyle() {
     const style = document.createElement("style");
+    // The one place the on-page panels' colors are defined.
     style.textContent = `
+      :host{--pd-surface:rgba(28,28,32,.9);--pd-border:rgba(255,255,255,.14);--pd-highlight:rgba(255,255,255,.12);--pd-well:rgba(255,255,255,.07);--pd-pill-border:rgba(255,255,255,.3);--pd-error-border:rgba(255,150,158,.4);--pd-shadow:rgba(0,0,0,.4);--pd-added-bg:rgba(20,196,122,0.18);--pd-accent:#f2f2f2;--pd-text:#ededed;--pd-muted:#ababab;--pd-on-accent:#121212;--pd-error:#ff969e;--pd-faint:#7d8590;--pd-added:#14c47a;--pd-mark:#ff5a67}
       *,*::before,*::after{box-sizing:border-box}
       button{font-family:inherit}
-      button:focus-visible{outline:2px solid #ededed;outline-offset:2px}
+      button:focus-visible{outline:2px solid var(--pd-text);outline-offset:2px}
     `;
     return style;
   }
@@ -220,7 +222,7 @@ const QuillSuggestionUI = (() => {
     style.textContent = `
       @keyframes quillDotPulse{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
       .quill-dots{display:inline-flex;gap:4px;margin-left:6px;align-items:center}
-      .quill-dots span{width:5px;height:5px;background:#f2f2f2;border-radius:50%;animation:quillDotPulse 1.2s ease-in-out infinite}
+      .quill-dots span{width:5px;height:5px;background:var(--pd-accent);border-radius:50%;animation:quillDotPulse 1.2s ease-in-out infinite}
       .quill-dots span:nth-child(2){animation-delay:.15s}.quill-dots span:nth-child(3){animation-delay:.3s}
     `;
     return style;
@@ -228,7 +230,7 @@ const QuillSuggestionUI = (() => {
 
   function secondaryButtonStyle(extra = "") {
     return `
-      appearance:none;background:transparent;color:#ababab;border:1px solid rgba(255,255,255,.14);
+      appearance:none;background:transparent;color:var(--pd-muted);border:1px solid var(--pd-border);
       border-radius:9px;padding:6px 14px;cursor:pointer;font-size:12px;${extra}
     `;
   }
@@ -236,7 +238,7 @@ const QuillSuggestionUI = (() => {
   function makeLabel() {
     const label = document.createElement("div");
     label.style.cssText = `
-      font-size:11px;color:#f2f2f2;margin-bottom:8px;font-weight:700;letter-spacing:.5px;
+      font-size:11px;color:var(--pd-accent);margin-bottom:8px;font-weight:700;letter-spacing:.5px;
     `;
     label.textContent = "Pocketdesk";
     return label;

@@ -9,19 +9,28 @@
   <style>
     body { margin: 0; padding: 24px; text-align: center; background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: 13px; }
-    a { display: inline-block; margin-bottom: 16px; padding: 8px 16px; border-radius: 9px;
+    a { display: inline-block; margin: 0 4px 16px; padding: 8px 16px; border-radius: 9px;
       background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; }
     a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     [hidden] { display: none; }
+    .piece { max-width: min(100%, 900px); margin: 0 auto 16px; text-align: left; }
+    .piece a { display: inline-block; margin: 0 0 8px; padding: 4px 12px; border-radius: 9px; font-size: 12px;
+      background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+    .piece img:not([hidden]) { max-width: 100%; }
     img:not([hidden]) { display: block; max-width: min(100%, 900px); margin: 0 auto; border: 1px solid var(--border); border-radius: 12px; }
   </style>
 </head>
 <body>
   <p id="status" role="status">Putting the screenshot together…</p>
-  <a id="download" hidden>Download PNG</a>
-  <a id="downloadPdf" hidden>Download PDF</a>
-  <img id="preview" alt="Screenshot of the captured page" hidden>
+  <div id="downloads">
+    <a id="download" hidden>Download PNG</a>
+    <a id="downloadPdf" hidden>Download PDF</a>
+  </div>
+  <div id="previews">
+    <img id="preview" alt="Screenshot of the captured page" hidden>
+  </div>
   <script src="pdf.js"></script>
+  <script src="zip.js"></script>
   <script src="capture.js"></script>
 </body>
 </html>

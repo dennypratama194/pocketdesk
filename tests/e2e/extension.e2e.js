@@ -42,6 +42,9 @@ const PAGES = {
     </style>
     <nav></nav>
     <main><div class="band" style="background:#ef0000"></div><div class="band" style="background:#00ef00"></div><div class="band" style="background:#0000ef"></div></main>`,
+  // Ten 2000px bands: red, green, blue, ... so every piece boundary falls inside one.
+  "/tall": `<style>body{margin:0}div{height:2000px}</style>${Array.from({ length: 10 }, (_, index) =>
+    `<div style="background:${["#ef0000", "#00ef00", "#0000ef"][index % 3]}"></div>`).join("")}`,
   "/fonts": `<a id="link" href="/textarea" style="font:italic 700 20px 'No Such Font', Courier, serif;color:rgb(20,196,122)">some link</a>`,
   "/iframe": `<iframe id="frame" width="500" height="200" srcdoc="<textarea id='field'>this sentense has a eror</textarea>"></iframe>`,
 };
@@ -67,6 +70,8 @@ test.before(async () => {
     // Extensions need full Chromium; the default headless shell can't load them.
     channel: "chromium",
     headless: true,
+    // The real window size: an emulated viewport differs from what captureVisibleTab sees.
+    viewport: null,
     executablePath: process.env.CHROMIUM_PATH || undefined,
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });
@@ -397,6 +402,57 @@ test("captures and downloads a stitched PNG with the expected dimensions and pix
   if (process.env.KEEP_PDF) await fs.copyFile(pdfPath, process.env.KEEP_PDF);
   assert.equal(await page.evaluate(() => document.documentElement.style.scrollbarWidth), "");
   assert.equal(await page.locator("#fixed").evaluate((element) => element.style.visibility), "");
+});
+
+test("splits a very tall page into pieces with a ZIP and a multi-page PDF", async () => {
+  const page = await openPage("tall");
+  const viewWidth = await page.evaluate(() => innerWidth);
+  await startCapture(page);
+  let preview;
+  const deadline = Date.now() + 90000;
+  while (!preview && Date.now() < deadline) {
+    preview = context.pages().find((candidate) => candidate.url().includes("/capture.html#"));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  assert.ok(preview, "The capture preview did not open.");
+  await preview.waitForFunction(() => document.querySelectorAll(".piece img").length > 1 &&
+    [...document.querySelectorAll(".piece img")].every((image) => image.naturalHeight > 0), null, { timeout: 60000 });
+  const pieces = await preview.evaluate(() => [...document.querySelectorAll(".piece img")].map((image) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const pixel = (y) => Array.from(ctx.getImageData(10, y, 1, 1).data);
+    const column = ctx.getImageData(10, 0, 1, canvas.height).data;
+    let gaps = 0;
+    for (let y = 0; y < canvas.height; y += 1) if (column[y * 4 + 3] === 0) gaps += 1;
+    return { width: canvas.width, height: canvas.height, first: pixel(0), last: pixel(canvas.height - 1), gaps };
+  }));
+  // Image pixels per CSS pixel, worked out the way the preview does.
+  const scale = pieces[0].width / viewWidth;
+  const parts = Math.ceil(Math.round(20000 * scale) / 8000);
+  assert.equal(pieces.length, parts);
+  const total = pieces.reduce((sum, piece) => sum + piece.height, 0);
+  assert.equal(total, Math.round(20000 * scale));
+  pieces.slice(0, -1).forEach((piece) => assert.equal(piece.height, 8000));
+  // The band under each piece's first and last row, from the page's own layout.
+  const band = (y) => [[239, 0, 0, 255], [0, 239, 0, 255], [0, 0, 239, 255]][Math.floor(y / scale / 2000) % 3];
+  let top = 0;
+  for (const piece of pieces) {
+    assert.equal(piece.gaps, 0, "blank rows between shots");
+    assert.deepEqual(piece.first, band(top));
+    assert.deepEqual(piece.last, band(top + piece.height - 1));
+    top += piece.height;
+  }
+  assert.equal(await preview.locator("#download").textContent(), "Download all PNGs (ZIP)");
+  const [zipDownload] = await Promise.all([preview.waitForEvent("download"), preview.locator("#download").click()]);
+  const zip = await fs.readFile(await zipDownload.path());
+  assert.equal(zip.readUInt32LE(0), 0x04034b50);
+  assert.equal(zip.readUInt16LE(zip.length - 22 + 10), parts);
+  const [pdfDownload] = await Promise.all([preview.waitForEvent("download"), preview.locator("#downloadPdf").click()]);
+  const pdf = (await fs.readFile(await pdfDownload.path())).toString("latin1");
+  assert.match(pdf, new RegExp(`/Count ${parts} `));
 });
 
 test("captures the whole of an app layout that scrolls inside a panel", async () => {

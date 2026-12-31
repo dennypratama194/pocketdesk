@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 2.2.2
+
+### Full-page screenshot
+
+- Very tall pages are split into 8,000-pixel pieces: a multi-page PDF, one ZIP of all the PNGs, and a download link above each piece, instead of one huge image that viewers shrink to a sliver. The height limit rose from 32,000 to 50,000 pixels.
+
+### Fixes
+
+- After Pocketdesk is updated or reloaded, open tabs say so and offer a **Refresh page** button instead of a generic error. Check as you type stops retrying quietly on those tabs.
+
+## 2.2.0
 
 Quill, a grammar extension, becomes **Pocketdesk**: writing and web tools in one popup.
 

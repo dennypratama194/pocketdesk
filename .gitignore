@@ -22,3 +22,6 @@ coverage/
 test-results/
 playwright-report/
 
+
+# Built store packages
+store/*.zip
